@@ -141,6 +141,8 @@ const FEED = [
       'Scorpions-ը գալիս է Երևան: Լեգենդար Scorpions ռոք խումբը պատրաստվում է ներկայացնել իր հայտնի հիթերը կենդանի կատարմամբ:',
     location: 'Event Hub',
     locationBold: true,
+    phone: '+37477543321',
+    website: 'www.armenia.hotel',
     price: '35 $',
     actionLabel: 'Միանում եմ',
     count: '2640',
@@ -332,8 +334,8 @@ function HomeSearchBar({ value, onChangeText }) {
         value={value}
         onChangeText={onChangeText}
         returnKeyType="search"
-        placeholder={t('Որոնել')}
-        placeholderTextColor="#B2B2B2"
+        // Figma 3796:44042 shows an empty field with the icon only.
+        accessibilityLabel={t('Որոնել')}
       />
     </View>
   );
@@ -422,7 +424,7 @@ const Reactions = ({ reactors }) => (
   </View>
 );
 
-function MediaOverlays({ item, showPills }) {
+export function MediaOverlays({ item, showPills }) {
   const t = useT();
   const favorites = useFavorites();
   const liked = favorites.some(row => row.id === item.id);

@@ -6,6 +6,7 @@ import { BlockIcon, DotsIcon, PlusBoxIcon, TrashIcon } from './icons';
 import {
   BottomSheet,
   EmotionMarks,
+  EmptyList,
   PageHeader,
   SearchField,
   SegmentTabs,
@@ -45,6 +46,15 @@ const ContactsScreen = ({ navigation }) => {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
       >
+        {tab === 'all' && !all.length ? (
+          <EmptyList
+            title={q ? 'Ոչինչ չի գտնվել' : 'Կոնտակտներ դեռ չկան'}
+            text={q ? null : 'Ավելացրեք ընկերներին, և նրանք կհայտնվեն այստեղ'}
+          />
+        ) : null}
+        {tab === 'suggested' && !suggested.length ? (
+          <EmptyList title={q ? 'Ոչինչ չի գտնվել' : 'Առաջարկներ դեռ չկան'} />
+        ) : null}
         {tab === 'all'
           ? all.map(item => (
               <TouchableOpacity

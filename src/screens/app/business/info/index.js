@@ -23,10 +23,11 @@ import {
   PhoneIcon,
   PinIcon,
   SparkleIcon,
-  TabCalIcon,
-  TabGridIcon,
-  TabInfoIcon,
-  TabListIcon,
+  TabBulletsIcon,
+  TabCalendarIcon,
+  TabSparkIcon,
+  TabStoreIcon,
+  TrendIcon,
   WebIcon,
 } from '../icons';
 import { MailIcon, MenuIcon, PencilIcon, ShareIcon, SparkleIcon as SparkleMark, TrashIcon, BellIcon } from '../../profile/icons';
@@ -62,12 +63,23 @@ import {
 import { ListDetailScreen, ListFormScreen, ListPane } from '../owner/lists';
 import { AnalyticsScreen } from '../owner/analytics';
 import styles from './styles';
+import HeroGlow from '../../../../components/heroGlow';
+
+const Delta = ({ value }) => {
+  const down = String(value).trim().startsWith('-');
+  return (
+    <View style={styles.deltaRow}>
+      <Text style={[styles.delta, down && styles.deltaDown]}>{value}</Text>
+      <TrendIcon down={down} />
+    </View>
+  );
+};
 
 const TABS = [
-  { id: 'gallery', Icon: TabGridIcon },
-  { id: 'info', Icon: TabInfoIcon },
-  { id: 'event', Icon: TabCalIcon },
-  { id: 'list', Icon: TabListIcon },
+  { id: 'gallery', Icon: TabSparkIcon },
+  { id: 'info', Icon: TabStoreIcon },
+  { id: 'event', Icon: TabCalendarIcon },
+  { id: 'list', Icon: TabBulletsIcon },
 ];
 
 const FACES = [
@@ -146,8 +158,7 @@ const OwnerInfoScreen = ({ navigation }) => {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.stage}>
-          <View style={styles.glow} />
-          <View style={styles.glowAlt} />
+          <HeroGlow />
           <TouchableOpacity style={styles.scorePill} onPress={() => navigation.navigate('OwnerEmotions')}>
             <SparkleMark />
             <Text style={styles.scoreText}>{metrics.score}</Text>
@@ -162,7 +173,7 @@ const OwnerInfoScreen = ({ navigation }) => {
                 })
               }
             >
-              <ChatIcon />
+              <ChatIcon dark />
               <View style={styles.chatCount}>
                 <Text style={styles.chatCountText}>{metrics.messages}</Text>
               </View>
@@ -175,10 +186,13 @@ const OwnerInfoScreen = ({ navigation }) => {
               <View style={styles.logo} />
             )}
           </View>
-          <View style={styles.progressRow}>
-            <Text style={styles.progressValue}>{Math.round(metrics.progress * 100)}%</Text>
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${metrics.progress * 100}%` }]} />
+          <View style={styles.progressCard}>
+            <Text style={styles.progressLabel}>Շաբաթական ակտիվություն</Text>
+            <View style={styles.progressRow}>
+              <Text style={styles.progressValue}>{Math.round(metrics.progress * 100)}%</Text>
+              <View style={styles.progressTrack}>
+                <View style={[styles.progressFill, { width: `${metrics.progress * 100}%` }]} />
+              </View>
             </View>
           </View>
         </View>
@@ -202,13 +216,13 @@ const OwnerInfoScreen = ({ navigation }) => {
           <View style={styles.reachItem}>
             <SparkleMark />
             <Text style={styles.statValue}>{metrics.reach}</Text>
-            {metrics.reachDelta ? <Text style={styles.delta}>{metrics.reachDelta}</Text> : null}
+            {metrics.reachDelta ? <Delta value={metrics.reachDelta} /> : null}
           </View>
           <View style={styles.statDivider} />
           <View style={styles.reachItem}>
             <EyeIcon />
             <Text style={styles.statValue}>{metrics.views}</Text>
-            {metrics.viewsDelta ? <Text style={styles.delta}>{metrics.viewsDelta}</Text> : null}
+            {metrics.viewsDelta ? <Delta value={metrics.viewsDelta} /> : null}
           </View>
         </View>
         {showBoost ? (
@@ -261,6 +275,7 @@ const OwnerInfoScreen = ({ navigation }) => {
           {TABS.map(item => (
             <TouchableOpacity key={item.id} style={styles.tabBtn} onPress={() => setTab(item.id)}>
               <item.Icon active={tab === item.id} />
+              {tab === item.id ? <View style={styles.tabLine} /> : null}
             </TouchableOpacity>
           ))}
         </View>

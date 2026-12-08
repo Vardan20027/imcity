@@ -364,12 +364,21 @@ const styles = StyleSheet.create({
     maxHeight: normalize(460),
   },
   categoryRow: {
-    height: normalize(48),
+    height: normalize(36),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#EFEFEF',
+  },
+  categorySearch: {
+    marginBottom: normalize(8),
+  },
+  addBox: {
+    width: normalize(22),
+    height: normalize(22),
+    borderRadius: normalize(4),
+    backgroundColor: '#D9D9D9',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   categoryText: {
     fontFamily: Fonts.arm.medium,

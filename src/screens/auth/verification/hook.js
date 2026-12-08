@@ -13,8 +13,10 @@ function useContainer() {
       console.log('Success payload:', response);
 
       navigation.navigate('ChooseCity');
+      return true;
     } catch (error) {
       console.error('Failed to verify code:', error);
+      return false;
     }
   };
 

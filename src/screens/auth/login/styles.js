@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import { COLORS } from '../../../assets/rootStyles';
+import { COLORS, Fonts } from '../../../assets/rootStyles';
 
 const styles = StyleSheet.create({
     title: {
@@ -45,19 +45,21 @@ const styles = StyleSheet.create({
       color: COLORS.textSecondary,
     },
     googleButton: {
+      alignSelf: 'center',
+      width: normalize(270),
+      height: normalize(48),
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
       borderColor: COLORS.border,
-      borderRadius: normalize(10),
-      paddingVertical: normalize(13),
+      borderRadius: normalize(16),
       gap: normalize(10),
     },
     googleLabel: {
-      fontSize: normalize(15),
-      fontWeight: '500',
-      color: COLORS.textPrimary,
+      fontFamily: Fonts.arm.medium,
+      fontSize: normalize(14),
+      color: COLORS.textSecondary,
     },
     accountRow: {
       flexDirection: 'row',

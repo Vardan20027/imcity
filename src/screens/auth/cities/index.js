@@ -27,7 +27,10 @@ const ChooseCity = ({ navigation }) => {
       name: nameOf(city),
     }))
     .filter(city => city.name);
-  const selected = cities.find(city => city.id === selectedCity);
+  // Figma 5059:31085 opens with Yerevan already chosen.
+  const selected =
+    cities.find(city => city.id === selectedCity) ||
+    (selectedCity === null ? cities.find(city => city.name === 'Երևան') : undefined);
 
   const handleContinue = () => {
     if (!selected) return;
@@ -66,7 +69,7 @@ const ChooseCity = ({ navigation }) => {
         {open ? (
           <View style={styles.menu}>
             {cities.map((city, index) => {
-              const isSelected = selectedCity === city.id;
+              const isSelected = selected?.id === city.id;
               const isLast = index === cities.length - 1;
               return (
                 <TouchableOpacity
@@ -91,7 +94,7 @@ const ChooseCity = ({ navigation }) => {
         <Button
           label="Շարունակել"
           onPress={handleContinue}
-          disabled={!selectedCity}
+          disabled={!selected}
           style={styles.button}
         />
       </View>

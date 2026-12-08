@@ -1,18 +1,18 @@
 import { StyleSheet } from 'react-native';
 import { normalize } from '../../assets/deviceInfo/normalize';
-import { COLORS } from '../../assets/rootStyles';
+import { COLORS, Fonts } from '../../assets/rootStyles';
 
 const styles = StyleSheet.create({
     button: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: normalize(14),
+      height: normalize(56),
       paddingHorizontal: normalize(20),
       backgroundColor: 'transparent',
       borderColor: COLORS.border,
       borderRadius: normalize(16),
       borderWidth: normalize(1),
-      marginVertical: normalize(10),
+      marginVertical: normalize(8),
     },
     buttonSelected: {
       backgroundColor: COLORS.accentLight,
@@ -21,13 +21,13 @@ const styles = StyleSheet.create({
     label: {
       flex: 1,
       textAlign: 'center',
+      fontFamily: Fonts.arm.semi_bold,
       fontSize: normalize(16),
-      fontWeight: '400',
+      fontWeight: '600',
       color: COLORS.textPrimary,
     },
     labelSelected: {
-      color: COLORS.accent,
-      fontWeight: '500',
+      color: COLORS.textPrimary,
     },
     checkmark: {
       position: 'absolute',

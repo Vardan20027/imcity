@@ -24,7 +24,7 @@ const AddFriend = ({navigation}) => {
             onPress={() => navigation.goBack()}
             style={styles.back}
           />
-          <Text style={styles.title}>Ծանուցումներ</Text>
+          <Text style={styles.title}>Կոնտակտներ</Text>
         </View>
         <SearchBar value={search} onChange={text => setSearch(text)} />
         {FRIENDS.map((friend, index) => {

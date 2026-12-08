@@ -216,11 +216,13 @@ export const FAQS = [
   'Ինչպե՞ս կապվել աջակցման հետ',
 ];
 
+// Figma 3533:29441 (profile) lists all four; the business page (6337:337183)
+// has no "friends" row. `defaultOn: false` marks a toggle that starts off.
 export const NOTIFICATION_TOGGLES = [
-  { id: 'messages', label: 'Հաղորդագրություններ' },
-  { id: 'invites', label: 'Հրավերներ' },
-  { id: 'events', label: 'Միջոցառումներ' },
-  { id: 'system', label: 'Համակարգային' },
+  { id: 'all', label: 'Բոլոր ծանուցումները' },
+  { id: 'messages', label: 'Նամակներ' },
+  { id: 'friends', label: 'Ընկերներ' },
+  { id: 'activity', label: 'Ակտիվություն', defaultOn: false },
 ];
 
 export const THREAD = [

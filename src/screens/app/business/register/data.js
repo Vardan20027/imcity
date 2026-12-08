@@ -79,6 +79,7 @@ export const INITIAL_DRAFT = {
   name: '',
   handle: '',
   category: '',
+  description: '',
   logo: null,
   phone: '',
   website: '',

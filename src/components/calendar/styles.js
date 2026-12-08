@@ -1,5 +1,8 @@
 import { StyleSheet } from 'react-native';
-import { COLORS } from '../../assets/rootStyles';
+import { COLORS, Fonts } from '../../assets/rootStyles';
+
+// iOS-style blue used for the sheet's text actions in Figma 5098:29831.
+const LINK_BLUE = '#1994FF';
 import { normalize } from '../../assets/deviceInfo/normalize';
 
 const styles = StyleSheet.create({
@@ -12,7 +15,7 @@ const styles = StyleSheet.create({
       backgroundColor: COLORS.background || '#FFFFFF',
       borderTopLeftRadius: normalize(20),
       borderTopRightRadius: normalize(20),
-      paddingHorizontal: normalize(20),
+      paddingHorizontal: normalize(16),
       paddingTop: normalize(10),
       paddingBottom: normalize(24),
     },
@@ -23,6 +26,14 @@ const styles = StyleSheet.create({
       borderRadius: normalize(2),
       backgroundColor: COLORS.border || '#D9D9D9',
       marginBottom: normalize(16),
+    },
+    card: {
+      borderWidth: 1,
+      borderColor: '#D9D9D9',
+      borderRadius: normalize(16),
+      paddingHorizontal: normalize(14),
+      paddingTop: normalize(16),
+      paddingBottom: normalize(8),
     },
     headerRow: {
       flexDirection: 'row',
@@ -75,12 +86,13 @@ const styles = StyleSheet.create({
       flexDirection: 'row',
       flexWrap: 'wrap',
     },
+    // Fixed row height: a % width with aspectRatio left the grid taller than its rows.
     dayCell: {
       width: `${100 / 7}%`,
-      aspectRatio: 1,
+      height: normalize(40),
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: normalize(4),
+      marginBottom: normalize(2),
     },
     dayCellSelected: {
       backgroundColor: COLORS.primary,
@@ -105,13 +117,19 @@ const styles = StyleSheet.create({
       marginBottom: normalize(16),
     },
     footerActionText: {
+      fontFamily: Fonts.arm.regular,
       fontSize: normalize(14),
-      color: COLORS.textSecondary,
+      color: LINK_BLUE,
+    },
+    footerTitle: {
+      fontFamily: Fonts.arm.medium,
+      fontSize: normalize(14),
+      color: COLORS.textPrimary,
     },
     footerConfirmText: {
+      fontFamily: Fonts.arm.regular,
       fontSize: normalize(14),
-      fontWeight: '700',
-      color: COLORS.primary,
+      color: LINK_BLUE,
     },
     footerConfirmDisabled: {
       opacity: 0.4,

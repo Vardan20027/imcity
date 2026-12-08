@@ -41,6 +41,14 @@
 	<string>Պատկերասրահից ընտրված նկարը օգտագործվում է պրոֆիլի համար</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>NotoSansArmenian-Regular.ttf</string>
+		<string>NotoSansArmenian-Medium.ttf</string>
+		<string>NotoSansArmenian-SemiBold.ttf</string>
+		<string>NotoSansArmenian-Bold.ttf</string>
+		<string>NotoSansArmenian-Black.ttf</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>BootSplash</string>
 	<key>UIRequiredDeviceCapabilities</key>

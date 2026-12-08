@@ -1,19 +1,21 @@
 import { StyleSheet } from 'react-native';
-import { COLORS } from '../../assets/rootStyles';
+import { COLORS, Fonts } from '../../assets/rootStyles';
+import { normalize } from '../../assets/deviceInfo/normalize';
 
 const styles = StyleSheet.create({
     button: {
       backgroundColor: COLORS.primary,
-      borderRadius: 10,
-      paddingVertical: 15,
+      height: normalize(48),
+      borderRadius: normalize(16),
       alignItems: 'center',
+      justifyContent: 'center',
     },
     buttonDisabled: {
       backgroundColor: COLORS.buttonDisabled,
     },
     label: {
-      fontSize: 16,
-      fontWeight: '600',
+      fontFamily: Fonts.arm.semi_bold,
+      fontSize: normalize(16),
       color: COLORS.white,
     },
     labelDisabled: {

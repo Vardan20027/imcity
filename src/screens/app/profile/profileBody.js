@@ -19,6 +19,7 @@ import { P } from './routes';
 import styles from './styles';
 import { formatBirthday } from '../../../utils/birthday';
 import { useT } from '../../../locales/useT';
+import HeroGlow from '../../../components/heroGlow';
 
 const progressWidth = value => [styles.progressFill, { width: `${value * 100}%` }];
 
@@ -81,8 +82,7 @@ const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, added }) => {
 
       <View style={styles.hero}>
         <View style={styles.glowWrap}>
-          <View style={styles.glowLeft} />
-          <View style={styles.glowRight} />
+          <HeroGlow />
           <View style={styles.avatarRing}>
             {user.avatar ? <Image source={user.avatar} style={styles.avatarImage} /> : null}
           </View>
@@ -111,7 +111,8 @@ const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, added }) => {
             </Pill>
           ) : null}
         </View>
-        {user.city ? (
+        {/* Figma shows the city on a friend's page (4528:53290), not on your own (4508:48103). */}
+        {!isOwn && user.city ? (
           <View style={styles.cityRow}>
             <PinIcon size={14} color="#8E8C8C" />
             <Text style={styles.cityText}>{t(user.city)}</Text>
@@ -125,9 +126,10 @@ const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, added }) => {
             onPress={() => navigation.navigate(P.ACTIVITY)}
           >
             <Text style={styles.progressLabel}>{t('Շաբաթական ակտիվություն')}</Text>
-            <View style={styles.progressTrack}>
-              <View style={progressWidth(user.weekly)}>
-                <Text style={styles.progressValue}>{Math.round(user.weekly * 100)}%</Text>
+            <View style={styles.progressRow}>
+              <Text style={styles.progressValue}>{Math.round(user.weekly * 100)}%</Text>
+              <View style={styles.progressTrack}>
+                <View style={progressWidth(user.weekly)} />
               </View>
             </View>
           </TouchableOpacity>

@@ -92,7 +92,7 @@ const CalendarModal = ({ visible, onClose, onConfirm, initialDate }) => {
             <TouchableOpacity onPress={handleClear}>
               <Text style={styles.footerActionText}>{t('Չեղարկել')}</Text>
             </TouchableOpacity>
-            <Text>{t('Ընտրեք ամսաթիվը')}</Text>
+            <Text style={styles.footerTitle}>{t('Ընտրեք ամսաթիվը')}</Text>
 
             <TouchableOpacity onPress={handleConfirm} disabled={!selectedDate}>
               <Text
@@ -106,99 +106,101 @@ const CalendarModal = ({ visible, onClose, onConfirm, initialDate }) => {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.headerRow}>
-            <TouchableOpacity
-              style={styles.dropdown}
-              onPress={() => {
-                setMonthPickerOpen(!monthPickerOpen);
-                setYearPickerOpen(false);
-              }}
-            >
-              <Text style={styles.dropdownText}>{t(MONTHS[viewMonth])}</Text>
-              <MIcon name={ICON_NAMES.ARROWS.DOWN} />
-            </TouchableOpacity>
+          <View style={styles.card}>
+            <View style={styles.headerRow}>
+              <TouchableOpacity
+                style={styles.dropdown}
+                onPress={() => {
+                  setMonthPickerOpen(!monthPickerOpen);
+                  setYearPickerOpen(false);
+                }}
+              >
+                <Text style={styles.dropdownText}>{t(MONTHS[viewMonth])}</Text>
+                <MIcon name={ICON_NAMES.ARROWS.DOWN} />
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.dropdown}
-              onPress={() => {
-                setYearPickerOpen(!yearPickerOpen);
-                setMonthPickerOpen(false);
-              }}
-            >
-              <Text style={styles.dropdownText}>{viewYear}</Text>
-              <MIcon name={ICON_NAMES.ARROWS.DOWN} />
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                style={styles.dropdown}
+                onPress={() => {
+                  setYearPickerOpen(!yearPickerOpen);
+                  setMonthPickerOpen(false);
+                }}
+              >
+                <Text style={styles.dropdownText}>{viewYear}</Text>
+                <MIcon name={ICON_NAMES.ARROWS.DOWN} />
+              </TouchableOpacity>
+            </View>
 
-          {monthPickerOpen && (
-            <ScrollView style={styles.pickerList}>
-              {MONTHS.map((m, idx) => (
-                <TouchableOpacity
-                  key={m}
-                  style={styles.pickerItem}
-                  onPress={() => {
-                    setViewMonth(idx);
-                    setMonthPickerOpen(false);
-                  }}
-                >
-                  <Text style={styles.pickerItemText}>{t(m)}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-
-          {yearPickerOpen && (
-            <ScrollView style={styles.pickerList}>
-              {YEARS.map(y => (
-                <TouchableOpacity
-                  key={y}
-                  style={styles.pickerItem}
-                  onPress={() => {
-                    setViewYear(y);
-                    setYearPickerOpen(false);
-                  }}
-                >
-                  <Text style={styles.pickerItemText}>{y}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-
-          {!monthPickerOpen && !yearPickerOpen && (
-            <>
-              <View style={styles.weekRow}>
-                {WEEKDAYS.map(w => (
-                  <Text key={w} style={styles.weekdayText}>
-                    {t(w)}
-                  </Text>
-                ))}
-              </View>
-
-              <View style={styles.grid}>
-                {days.map((cell, idx) => (
+            {monthPickerOpen && (
+              <ScrollView style={styles.pickerList}>
+                {MONTHS.map((m, idx) => (
                   <TouchableOpacity
-                    key={idx}
-                    style={[
-                      styles.dayCell,
-                      isSelected(cell) && styles.dayCellSelected,
-                    ]}
-                    onPress={() => handleDayPress(cell)}
-                    disabled={!cell.current}
+                    key={m}
+                    style={styles.pickerItem}
+                    onPress={() => {
+                      setViewMonth(idx);
+                      setMonthPickerOpen(false);
+                    }}
                   >
-                    <Text
-                      style={[
-                        styles.dayText,
-                        !cell.current && styles.dayTextMuted,
-                        isSelected(cell) && styles.dayTextSelected,
-                      ]}
-                    >
-                      {cell.day}
-                    </Text>
+                    <Text style={styles.pickerItemText}>{t(m)}</Text>
                   </TouchableOpacity>
                 ))}
-              </View>
-            </>
-          )}
+              </ScrollView>
+            )}
+
+            {yearPickerOpen && (
+              <ScrollView style={styles.pickerList}>
+                {YEARS.map(y => (
+                  <TouchableOpacity
+                    key={y}
+                    style={styles.pickerItem}
+                    onPress={() => {
+                      setViewYear(y);
+                      setYearPickerOpen(false);
+                    }}
+                  >
+                    <Text style={styles.pickerItemText}>{y}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
+
+            {!monthPickerOpen && !yearPickerOpen && (
+              <>
+                <View style={styles.weekRow}>
+                  {WEEKDAYS.map(w => (
+                    <Text key={w} style={styles.weekdayText}>
+                      {t(w)}
+                    </Text>
+                  ))}
+                </View>
+
+                <View style={styles.grid}>
+                  {days.map((cell, idx) => (
+                    <TouchableOpacity
+                      key={idx}
+                      style={[
+                        styles.dayCell,
+                        isSelected(cell) && styles.dayCellSelected,
+                      ]}
+                      onPress={() => handleDayPress(cell)}
+                      disabled={!cell.current}
+                    >
+                      <Text
+                        style={[
+                          styles.dayText,
+                          !cell.current && styles.dayTextMuted,
+                          isSelected(cell) && styles.dayTextSelected,
+                        ]}
+                      >
+                        {cell.day}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            )}
+          </View>
         </View>
       </View>
     </Modal>

@@ -1,11 +1,12 @@
 import { StyleSheet } from 'react-native';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import { COLORS } from '../../../assets/rootStyles';
+import { COLORS, Fonts } from '../../../assets/rootStyles';
 
 const styles = StyleSheet.create({
     title: {
+      fontFamily: Fonts.arm.semi_bold,
       fontSize: normalize(16),
-      fontWeight: '700',
+      fontWeight: '600',
       color: COLORS.black[50],
       marginBottom: normalize(32),
     },

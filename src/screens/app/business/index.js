@@ -25,12 +25,11 @@ import {
   PlayIcon,
 } from '../home/icons';
 import {
-  TabGridIcon,
-  TabInfoIcon,
-  TabCalIcon,
-  TabListIcon,
+  TabSparkIcon,
+  TabStoreIcon,
+  TabCalendarIcon,
+  TabBulletsIcon,
   SparkleIcon,
-  CoinIcon,
   ChatIcon,
   HeartOutlineIcon,
   PinIcon,
@@ -46,12 +45,14 @@ import { useApiItem, useApiList } from '../../../state/reads/useList';
 import { getGallery, getPlaceById } from '../../../state/reads/operations';
 import { imageSource, mapGalleryPhoto, mapPlace, numericId } from '../../../state/reads/shape';
 import { useT } from '../../../locales/useT';
+import HeroGlow from '../../../components/heroGlow';
+import { SparkleIcon as SparkleMark } from '../profile/icons';
 
 const TABS = [
-  { id: 'gallery', Icon: TabGridIcon },
-  { id: 'info', Icon: TabInfoIcon },
-  { id: 'event', Icon: TabCalIcon },
-  { id: 'list', Icon: TabListIcon },
+  { id: 'gallery', Icon: TabSparkIcon },
+  { id: 'info', Icon: TabStoreIcon },
+  { id: 'event', Icon: TabCalendarIcon },
+  { id: 'list', Icon: TabBulletsIcon },
 ];
 
 const GALLERY = [
@@ -99,6 +100,7 @@ const DEFAULTS = {
   handle: '@armenia hotel',
   logo: require('../../../assets/images/home/hotel-logo.png'),
   coins: '2,500',
+  weekly: [0.35, 0.6, 0.3, 0.75, 0.45, 0.65, 0.35],
   caption: 'Էներգիաներով լիցքավորված',
   description:
     'Բացահայտեք բարձրակարգ խոհանոցը մեզ հետ: Վայելեք յուրահատուկ համեր և հարմարավետ միջավայր',
@@ -178,10 +180,9 @@ const BusinessScreen = ({ navigation }) => {
       >
         <View style={styles.hero}>
           <View style={styles.heroStage}>
-            <View style={styles.glowLeft} />
-            <View style={styles.glowRight} />
+            <HeroGlow />
             <View style={styles.coinPill}>
-              <CoinIcon />
+              <SparkleMark />
               <Text style={styles.coinText}>{business.coins}</Text>
             </View>
             <View style={styles.heartBtn}>
@@ -193,12 +194,22 @@ const BusinessScreen = ({ navigation }) => {
               ) : (
                 <View style={[styles.logo, styles.logoEmpty]} />
               )}
-              <View style={styles.chatBtn}>
-                <ChatIcon />
-              </View>
+            </View>
+            <View style={styles.chatBtn}>
+              <ChatIcon dark />
             </View>
           </View>
-          <Text style={styles.heroCaption}>{business.caption}</Text>
+          <View style={styles.weeklyCard}>
+            <Text style={styles.weeklyLabel}>{t('Շաբաթական ակտիվություն')}</Text>
+            <View style={styles.weeklyBars}>
+              {business.weekly.map((value, index) => (
+                <View
+                  key={index}
+                  style={[styles.weeklyBar, { height: normalize(4 + value * 8) }]}
+                />
+              ))}
+            </View>
+          </View>
         </View>
 
         <View style={styles.stats}>
@@ -206,10 +217,12 @@ const BusinessScreen = ({ navigation }) => {
             <FireIcon />
             <Text style={styles.statValue}>1500</Text>
           </View>
+          <View style={styles.statDivider} />
           <View style={styles.stat}>
             <LeafIcon />
             <Text style={styles.statValue}>720</Text>
           </View>
+          <View style={styles.statDivider} />
           <View style={styles.stat}>
             <HeartFillIcon />
             <Text style={styles.statValue}>500</Text>
@@ -230,7 +243,7 @@ const BusinessScreen = ({ navigation }) => {
             })
           }
         >
-          <SparkleIcon dark={!energiesOn} />
+          <SparkleIcon />
           <Text
             style={[
               styles.energyLabel,
@@ -250,6 +263,7 @@ const BusinessScreen = ({ navigation }) => {
               onPress={() => setTab(item.id)}
             >
               <item.Icon active={tab === item.id} />
+              {tab === item.id ? <View style={styles.tabLine} /> : null}
             </TouchableOpacity>
           ))}
         </View>

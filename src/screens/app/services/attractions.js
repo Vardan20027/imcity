@@ -36,19 +36,22 @@ const AttractionCard = ({ item, onPress, expanded }) => {
         {item.image ? (
           <Image source={item.image} style={styles.attractionImageFill} resizeMode="cover" />
         ) : null}
-        <TouchableOpacity
-          style={[styles.favorite, saved && styles.chipPressed]}
-          activeOpacity={0.8}
-          onPress={() => setSaved(v => !v)}
-        >
-          <FavoriteIcon />
-        </TouchableOpacity>
+        {/* Figma: the heart is on the detail view (4457:43397), not the list (4457:43229). */}
+        {expanded ? (
+          <TouchableOpacity
+            style={[styles.favorite, saved && styles.chipPressed]}
+            activeOpacity={0.8}
+            onPress={() => setSaved(v => !v)}
+          >
+            <FavoriteIcon />
+          </TouchableOpacity>
+        ) : null}
       </View>
       <View style={styles.actionRow}>
-        <EmotionMarks size={expanded ? 16 : 16} />
+        <EmotionMarks size={22} />
         <View style={styles.actionRight}>
           <ShareButton />
-          <EmotionButton />
+          <EmotionButton count={item.emotions} />
         </View>
       </View>
       <Text style={styles.placeTitle}>{item.title}</Text>

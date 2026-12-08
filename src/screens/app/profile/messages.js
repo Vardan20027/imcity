@@ -5,7 +5,7 @@ import MIcon from '../../../components/svgs';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { normalize } from '../../../assets/deviceInfo/normalize';
 import { CHATS, INVITES } from './data';
-import { PageHeader, SearchField, SegmentTabs } from './parts';
+import { EmptyList, PageHeader, SearchField, SegmentTabs } from './parts';
 import { P } from './routes';
 import styles from './styles';
 
@@ -34,6 +34,18 @@ const MessagesScreen = ({ navigation }) => {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
       >
+        {tab === 'letters' && !chats.length ? (
+          <EmptyList
+            title={q ? 'Ոչինչ չի գտնվել' : 'Նամակներ դեռ չկան'}
+            text={q ? null : 'Սկսեք զրույց ընկերների հետ, և այն կհայտնվի այստեղ'}
+          />
+        ) : null}
+        {tab === 'invites' && !visibleInvites.length ? (
+          <EmptyList
+            title={q ? 'Ոչինչ չի գտնվել' : 'Հրավերներ դեռ չկան'}
+            text={q ? null : 'Ընկերների հրավերները կհայտնվեն այստեղ'}
+          />
+        ) : null}
         {tab === 'letters'
           ? chats.map(item => (
               <TouchableOpacity

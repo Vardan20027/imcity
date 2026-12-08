@@ -101,18 +101,19 @@ export const COLORS = {
   tabInactive: '#616161',
   orangeBg: '#FF870026',
   pink: '#F4466E',
+  danger: '#E05A4F',
   pinkBg: '#F4466E26',
   purpleBg: '#DA61FF26',
   gold: '#FFC201',
   primary: '#FF8700',
   primaryLight: '#EFF6FF',
   primaryGray: '#979797',
-  accent: '#F59E0B',
+  accent: '#FF931A',
   accentLight: '#FFBD7333',
   accentBorder: '#FF931A',
   background: '#FFFFFF',
-  textPrimary: '#111827',
-  textSecondary: '#6B7280',
+  textPrimary: '#000000',
+  textSecondary: '#7B7B7B',
   border: '#D0D0D0',
   buttonDisabled: '#DADADA',
   buttonDisabledText: '#9CA3AF',
@@ -135,13 +136,16 @@ export const COLORS = {
   lilac: '#A347FF',
 };
 
+// Figma uses Noto Sans Armenian. The .ttf files live in src/assets/fonts
+// (iOS: Xcode Resources + UIAppFonts) and android/app/src/main/assets/fonts.
+// Each value is the font's PostScript name, which is also its file name.
 export const Fonts = {
   arm: {
-    black: 'Montserratarm2-Black',
-    bold: 'Montserratarm2-Bold',
-    medium: 'Montserratarm2-Medium',
-    regular: 'Montserratarm2-Regular',
-    semi_bold: 'Montserratarm2-SemiBold',
+    black: 'NotoSansArmenian-Black',
+    bold: 'NotoSansArmenian-Bold',
+    medium: 'NotoSansArmenian-Medium',
+    regular: 'NotoSansArmenian-Regular',
+    semi_bold: 'NotoSansArmenian-SemiBold',
   },
 };
 

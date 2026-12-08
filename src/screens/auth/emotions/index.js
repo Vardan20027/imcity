@@ -51,48 +51,49 @@ const EmotionsScreen = ({ navigation }) => {
 
   return (
     <AuthLayout showLogo={false}>
-      <OnboardingHeader
-        currentStep={4}
-        totalSteps={5}
-        onBack={() => navigation.goBack()}
-      />
-      <Text style={styles.title}>{t('Ինչ ես ուզում զգալ')}</Text>
-      <Text style={styles.subtitle}>{t('Մինչև 3 տարբերակ')}</Text>
+      <View>
+        <OnboardingHeader
+          currentStep={4}
+          totalSteps={5}
+          onBack={() => navigation.goBack()}
+        />
+        <Text style={styles.title}>{t('Ինչ ես ուզում զգալ')}</Text>
+        <Text style={styles.subtitle}>{t('Մինչև 3 տարբերակ')}</Text>
 
-      <View style={styles.container}>
-        {emotions.map(item => {
-          const isSelected = selectedIds.includes(item.id);
-          return (
-            <TouchableOpacity
-              key={item.id}
-              style={[
-                styles.item,
-                isSelected && {
-                  backgroundColor: item.backgroundColor,
-                  borderColor: item.backgroundColor,
-                },
-              ]}
-              onPress={() => toggleSelect(item.id)}
-            >
-              <MIcon name={item.icon} color={isSelected && item.color} />
-              <Text style={[styles.text, isSelected && { color: item.color }]}>
-                {t(item.title)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+        <View style={styles.container}>
+          {emotions.map(item => {
+            const isSelected = selectedIds.includes(item.id);
+            return (
+              <TouchableOpacity
+                key={item.id}
+                style={[
+                  styles.item,
+                  isSelected && {
+                    backgroundColor: item.backgroundColor,
+                    borderColor: item.backgroundColor,
+                  },
+                ]}
+                onPress={() => toggleSelect(item.id)}
+              >
+                <MIcon name={item.icon} color={isSelected && item.color} />
+                <Text style={[styles.text, isSelected && { color: item.color }]}>
+                  {t(item.title)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <View style={styles.hintRow}>
+          <Text style={styles.hintMark}>!</Text>
+          <Text style={styles.hint}>{t('Կարող եք փոխել ցանկացած ժամանակ')}</Text>
+        </View>
       </View>
-      <Text style={styles.subtitle}>{t('Կարող եք փոխել ցանկացած ժամանակ!')}</Text>
       <Button
         label="Շարունակել"
         onPress={handleContinue}
         disabled={selectedIds.length === 0}
         style={styles.button}
       />
-
-      <TouchableOpacity style={{ alignSelf: 'center' }}>
-        <Text>{t('Բաց թողնել')}</Text>
-      </TouchableOpacity>
     </AuthLayout>
   );
 };

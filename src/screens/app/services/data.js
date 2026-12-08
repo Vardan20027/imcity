@@ -41,6 +41,7 @@ export const ATTRACTIONS = [
     description: 'Կասկադը Երևանի ամենահայտնի ճարտարապետական համալիրներից ...',
     full: CASCADE_COPY,
     location: 'Երևան, Աբովյան 14',
+    emotions: 2640,
   },
   {
     id: 'a2',
@@ -49,6 +50,7 @@ export const ATTRACTIONS = [
     description: 'Կասկադը Երևանի ամենահայտնի ճարտարապետական համալիրներից ...',
     full: CASCADE_COPY,
     location: 'Երևան, Աբովյան 14',
+    emotions: 2640,
   },
 ];
 

@@ -26,7 +26,33 @@ const WARN = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns=
 const EYE = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1.5 8C1.5 8 3.7 3.5 8 3.5C12.3 3.5 14.5 8 14.5 8C14.5 8 12.3 12.5 8 12.5C3.7 12.5 1.5 8 1.5 8Z" stroke="#8E8C8C" stroke-width="1.3"/><circle cx="8" cy="8" r="2.2" stroke="#8E8C8C" stroke-width="1.3"/></svg>`;
 const COMMENT = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3.2 12.2L2.4 14.2L5 13C5.9 13.3 6.9 13.5 8 13.5C11.6 13.5 14.5 11 14.5 8C14.5 5 11.6 2.5 8 2.5C4.4 2.5 1.5 5 1.5 8C1.5 9.3 2 10.5 2.8 11.4L3.2 12.2Z" stroke="#8E8C8C" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 
+// Business page tabs (Figma 4080:21382): sparkle, store, calendar, list.
+const TAB_SPARK = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="4.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 6.8V9.6M12 14.4V17.2M6.8 12H9.6M14.4 12H17.2M8.3 8.3L10.3 10.3M13.7 13.7L15.7 15.7M15.7 8.3L13.7 10.3M10.3 13.7L8.3 15.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const TAB_STORE = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3.5 9.6L4.9 4.9C5.05 4.37 5.54 4 6.1 4H17.9C18.46 4 18.95 4.37 19.1 4.9L20.5 9.6C20.5 11.2 19.25 12.4 17.75 12.4C16.25 12.4 15 11.2 15 9.6C15 11.2 13.65 12.4 12 12.4C10.35 12.4 9 11.2 9 9.6C9 11.2 7.75 12.4 6.25 12.4C4.75 12.4 3.5 11.2 3.5 9.6Z" fill="currentColor"/><path d="M5.3 12.4V18C5.3 19.1 6.2 20 7.3 20H16.7C17.8 20 18.7 19.1 18.7 18V12.4" stroke="currentColor" stroke-width="1.8"/></svg>`;
+const TAB_CAL = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3.9" y="5" width="16.2" height="15" rx="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 3V7M16 3V7M3.9 9.6H20.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="7.4" y="12.6" width="3.4" height="3.4" rx="0.9" fill="currentColor"/></svg>`;
+const TAB_LIST = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="4.8" cy="6.5" r="1.6" fill="currentColor"/><circle cx="4.8" cy="12" r="1.6" fill="currentColor"/><circle cx="4.8" cy="17.5" r="1.6" fill="currentColor"/><path d="M9 6.5H20.5M9 12H20.5M9 17.5H20.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const TAB_ACTIVE = '#000000';
+const TAB_IDLE = '#8E8C8C';
+
 const paint = (xml, color) => xml.replace(/currentColor/g, color);
+
+const tabIcon = xml => ({ active }) => (
+  <XmlIcon xml={paint(xml, active ? TAB_ACTIVE : TAB_IDLE)} width={normalize(24)} height={normalize(24)} />
+);
+export const TabSparkIcon = tabIcon(TAB_SPARK);
+
+const TREND_UP = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1.5 10L5.2 6.3L7.6 8.7L12.2 4.1M9 4H12.3V7.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const TREND_DOWN = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1.5 4L5.2 7.7L7.6 5.3L12.2 9.9M9 10H12.3V6.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const TrendIcon = ({ down }) => (
+  <XmlIcon
+    xml={paint(down ? TREND_DOWN : TREND_UP, down ? '#E5484D' : '#66B23A')}
+    width={normalize(14)}
+    height={normalize(14)}
+  />
+);
+export const TabStoreIcon = tabIcon(TAB_STORE);
+export const TabCalendarIcon = tabIcon(TAB_CAL);
+export const TabBulletsIcon = tabIcon(TAB_LIST);
 
 export const TabGridIcon = ({ active }) => (
   <XmlIcon xml={paint(GRID, active ? '#171717' : '#B2B2B2')} width={normalize(24)} height={normalize(24)} />
@@ -46,8 +72,12 @@ export const SparkleIcon = ({ dark }) => (
 export const CoinIcon = () => (
   <XmlIcon xml={COIN} width={normalize(18)} height={normalize(18)} />
 );
-export const ChatIcon = () => (
-  <XmlIcon xml={CHAT} width={normalize(20)} height={normalize(20)} />
+export const ChatIcon = ({ dark }) => (
+  <XmlIcon
+    xml={dark ? CHAT.replace('#8E8C8C', '#171717') : CHAT}
+    width={normalize(20)}
+    height={normalize(20)}
+  />
 );
 export const HeartOutlineIcon = () => (
   <XmlIcon xml={HEART} width={normalize(24)} height={normalize(24)} />

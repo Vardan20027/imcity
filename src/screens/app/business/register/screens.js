@@ -52,6 +52,7 @@ const patchList = (list, index, next) => list.map((item, itemIndex) => (itemInde
 export const IntroScreen = ({ navigation }) => (
   <RegScreen
     header={<RegHeader title="Ստեղծել բիզնես էջ" onBack={() => navigation.goBack()} />}
+    label="Սկսել"
     onPress={() => navigation.navigate(REG.BASICS)}
   >
     <View style={styles.art} />
@@ -90,12 +91,6 @@ export const BasicsScreen = ({ navigation }) => {
         autoCapitalize="words"
       />
       <RegField
-        label="Օգտանուն"
-        value={draft.handle}
-        onChangeText={handle => update({ handle })}
-        placeholder="օգտանուն"
-      />
-      <RegField
         label="Կատեգորիա"
         value={draft.category}
         placeholder="Ընտրել"
@@ -103,6 +98,12 @@ export const BasicsScreen = ({ navigation }) => {
         right={
           <MIcon name={ICON_NAMES.ARROWS.DOWN} width={normalize(16)} height={normalize(16)} />
         }
+      />
+      <RegField
+        label="Նկարագրություն"
+        value={draft.description}
+        onChangeText={description => update({ description })}
+        placeholder="Հանգիստ վայր, համեղ ուտեստներ"
       />
       <CategorySheet
         visible={categoryOpen}
@@ -377,7 +378,7 @@ export const SuccessScreen = ({ navigation }) => {
       handle: withHandle(draft.handle, draft.name),
       logo: draft.logo,
       category: draft.category,
-      description: draft.category,
+      description: (draft.description || '').trim() || draft.category,
       caption: draft.category,
       phone: draft.phone.trim(),
       website: draft.website.trim(),
@@ -433,7 +434,7 @@ export const SuccessScreen = ({ navigation }) => {
   return (
     <RegScreen
       header={<RegHeader title="" onBack={() => navigation.goBack()} />}
-      label="Դիտել էջը"
+      label="Բացել էջը"
       onPress={finish}
       scroll={false}
     >

@@ -20,7 +20,7 @@ const LanguageSelectScreen = ({ navigation }) => {
     <AuthLayout>
       <View>
         <Text style={styles.title}>
-          {t('Բարի գալուստ')} <Text style={styles.titleBrand}>IMCITY</Text>
+          {t('Բարի գալուստ')} <Text style={styles.titleBrand}>IM CITY</Text>
         </Text>
         <Text style={styles.subtitle}>
           {t('Բացահայտիր քաղաքը քո զգացողություններով')}

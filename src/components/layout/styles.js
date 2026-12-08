@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     },
     body: {
       flexGrow: 1,
-      paddingHorizontal: normalize(24),
+      paddingHorizontal: normalize(16),
       paddingTop: normalize(32),
       paddingBottom: normalize(24),
       justifyContent: 'space-between',

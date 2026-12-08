@@ -54,7 +54,7 @@ const S = {
   DELETE_DONE: 'DeleteDone',
 };
 
-const TOGGLES = NOTIFICATION_TOGGLES.slice(0, 3);
+const TOGGLES = NOTIFICATION_TOGGLES.filter(item => item.id !== 'friends');
 
 const HELP = [
   {
@@ -82,7 +82,7 @@ const CHAT = THREAD.filter(item => item.type !== 'image' && item.id !== 'd3');
 const prefs = {
   city: 'Երևան',
   language: 'hy',
-  notes: Object.fromEntries(TOGGLES.map(item => [item.id, true])),
+  notes: Object.fromEntries(TOGGLES.map(item => [item.id, item.defaultOn !== false])),
 };
 
 const local = StyleSheet.create({

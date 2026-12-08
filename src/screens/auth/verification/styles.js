@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import { COLORS } from '../../../assets/rootStyles';
+import { COLORS, Fonts } from '../../../assets/rootStyles';
 
 const styles = StyleSheet.create({
     hiddenInput: {
@@ -10,24 +10,24 @@ const styles = StyleSheet.create({
       opacity: 0,
     },
     title: {
+      marginTop: normalize(20),
+      fontFamily: Fonts.arm.semi_bold,
       fontSize: normalize(16),
-      fontWeight: '600',
       color: COLORS.textPrimary,
-      marginBottom: normalize(16),
+      marginBottom: normalize(24),
     },
 
     otpRow: {
       flexDirection: 'row',
       justifyContent: 'center',
-      gap: normalize(8),
-      marginBottom: normalize(24),
+      gap: normalize(10),
+      marginBottom: normalize(16),
     },
     otpCircle: {
-      flex: 1,
-      maxWidth: normalize(48),
-      aspectRatio: 1,
-      borderRadius: normalize(14),
-      borderWidth: 1.5,
+      width: normalize(44),
+      height: normalize(58),
+      borderRadius: normalize(12),
+      borderWidth: 1,
       borderColor: COLORS.border,
       alignItems: 'center',
       justifyContent: 'center',
@@ -36,11 +36,28 @@ const styles = StyleSheet.create({
     otpCircleFocused: {
       borderColor: COLORS.primary,
     },
-    otpDotFilled: {
-      width: normalize(8),
-      height: normalize(8),
-      borderRadius: normalize(4),
-      backgroundColor: COLORS.textPrimary,
+    otpCircleError: {
+      borderColor: COLORS.danger,
+    },
+    otpDigit: {
+      fontFamily: Fonts.arm.regular,
+      fontSize: normalize(16),
+      color: COLORS.textPrimary,
+    },
+    otpPlaceholder: {
+      fontSize: normalize(16),
+      color: COLORS.textPrimary,
+    },
+    errorRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: normalize(6),
+      marginBottom: normalize(12),
+    },
+    errorText: {
+      fontFamily: Fonts.arm.regular,
+      fontSize: normalize(14),
+      color: COLORS.danger,
     },
     otpCursor: {
       width: 2,
@@ -53,23 +70,22 @@ const styles = StyleSheet.create({
       flexDirection: 'row',
       alignItems: 'center',
       flexWrap: 'wrap',
+      // iOS drops the trailing space in the first Text, so keep the gap here.
+      columnGap: normalize(4),
       marginBottom: normalize(32),
     },
     resendText: {
-      fontSize: normalize(13),
-      color: COLORS.textSecondary,
+      fontFamily: Fonts.arm.regular,
+      fontSize: normalize(14),
+      color: COLORS.textPrimary,
     },
     resendLink: {
-      fontSize: normalize(13),
+      fontFamily: Fonts.arm.regular,
+      fontSize: normalize(14),
       color: COLORS.primary,
-      fontWeight: '500',
     },
     resendLinkDisabled: {
-      color: COLORS.textSecondary,
-    },
-
-    button: {
-      marginTop: 'auto',
+      color: COLORS.primary,
     },
   });
 

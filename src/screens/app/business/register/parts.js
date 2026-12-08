@@ -14,7 +14,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import MIcon from '../../../../components/svgs';
 import { ICON_NAMES } from '../../../../components/svgs/icon_names';
 import { normalize } from '../../../../assets/deviceInfo/normalize';
-import { PageHeader, PrimaryButton, BottomSheet } from '../../profile/parts';
+import { PageHeader, PrimaryButton, BottomSheet, SearchField } from '../../profile/parts';
 import { CATEGORIES, DAYS, HOURS, STEP_COUNT, formatClock } from './data';
 import styles from './styles';
 import { useT } from '../../../../locales/useT';
@@ -119,7 +119,7 @@ export const RegScreen = ({
   step,
   onBack,
   children,
-  label = 'Շարունակել',
+  label = 'Հաջորդը',
   onPress,
   disabled,
   scroll = true,
@@ -261,23 +261,48 @@ export const CenterCamera = () => (
   </View>
 );
 
-export const CategorySheet = ({ visible, value, onClose, onSelect }) => (
-  <BottomSheet visible={visible} onClose={onClose}>
-    <Text style={styles.sheetTitle}>Կատեգորիա</Text>
-    <ScrollView style={styles.sheetList} keyboardShouldPersistTaps="handled">
-      {CATEGORIES.map(item => (
-        <TouchableOpacity
-          key={item}
-          style={styles.categoryRow}
-          onPress={() => onSelect(item)}
-        >
-          <Text style={styles.categoryText}>{item}</Text>
-          <CheckBox on={value === item} />
-        </TouchableOpacity>
-      ))}
-    </ScrollView>
-  </BottomSheet>
+// Grey "+" box from Figma 4658:41446; the chosen category shows a check instead.
+const AddBox = ({ on }) => (
+  <View style={[styles.addBox, on && styles.checkBoxOn]}>
+    {on ? (
+      <Check />
+    ) : (
+      <Svg width={normalize(14)} height={normalize(14)} viewBox="0 0 14 14">
+        <Path d="M7 1v12M1 7h12" stroke="#5C5C5C" strokeWidth={1.6} strokeLinecap="round" />
+      </Svg>
+    )}
+  </View>
 );
+
+export const CategorySheet = ({ visible, value, onClose, onSelect }) => {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const items = q ? CATEGORIES.filter(item => item.toLowerCase().includes(q)) : CATEGORIES;
+
+  useEffect(() => {
+    if (!visible) {
+      setQuery('');
+    }
+  }, [visible]);
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <SearchField value={query} onChangeText={setQuery} style={styles.categorySearch} />
+      <ScrollView style={styles.sheetList} keyboardShouldPersistTaps="handled">
+        {items.map(item => (
+          <TouchableOpacity
+            key={item}
+            style={styles.categoryRow}
+            onPress={() => onSelect(item)}
+          >
+            <Text style={styles.categoryText}>{item}</Text>
+            <AddBox on={value === item} />
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </BottomSheet>
+  );
+};
 
 export const TimeSheet = ({ visible, start, end, onClose, onConfirm }) => {
   const [from, setFrom] = useState(start);

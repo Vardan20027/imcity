@@ -44,6 +44,11 @@ const LoginScreen = ({ navigation }) => {
     return () => cancelAnimationFrame(frame);
   }, [askName]);
 
+  // Figma 5055:30524: the button stays disabled until the visible fields are filled.
+  const filled = askName
+    ? Boolean(firstName.trim() && lastName.trim() && email.trim() && password && passwordConfirm)
+    : Boolean(email.trim() && password);
+
   const onSubmit = async () => {
     if (submitting) return;
     setSubmitting(true);
@@ -244,7 +249,7 @@ const LoginScreen = ({ navigation }) => {
         <Button
           label="Շարունակել"
           onPress={askName ? onSignUp : onSubmit}
-          disabled={submitting}
+          disabled={submitting || !filled}
         />
         {askName ? null : (
           <TouchableOpacity

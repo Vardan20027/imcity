@@ -13,7 +13,7 @@ import {
   PlayIcon,
 } from '../home/icons';
 import { EVENTS } from './data';
-import { PageHeader } from './parts';
+import { EmptyList, PageHeader } from './parts';
 import styles from './styles';
 
 const EventCard = ({ item }) => {
@@ -73,13 +73,21 @@ const EventCard = ({ item }) => {
   );
 };
 
+// Joined events come from the backend later; until then the list is empty.
+const JOINED_EVENTS = [];
+
 const EventsScreen = ({ navigation }) => (
   <SafeAreaView style={styles.screen} edges={['top']}>
-    <PageHeader title="Միջոցառումներ" onBack={() => navigation.goBack()} />
+    <PageHeader title="Միանում եմ" onBack={() => navigation.goBack()} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-      {[].map(item => (
-        <EventCard key={item.id} item={item} />
-      ))}
+      {JOINED_EVENTS.length ? (
+        JOINED_EVENTS.map(item => <EventCard key={item.id} item={item} />)
+      ) : (
+        <EmptyList
+          title="Միջոցառումներ դեռ չկան"
+          text="Միացեք միջոցառումներին, և դրանք կհայտնվեն այստեղ"
+        />
+      )}
     </ScrollView>
   </SafeAreaView>
 );

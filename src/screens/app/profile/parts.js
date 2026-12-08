@@ -66,6 +66,17 @@ export const PageHeader = ({ title, onBack, right }) => {
   );
 };
 
+// Shown when a profile list has no rows (or no search matches).
+export const EmptyList = ({ title, text }) => {
+  const t = useT();
+  return (
+    <View style={styles.emptyList}>
+      <Text style={styles.emptyListTitle}>{t(title)}</Text>
+      {text ? <Text style={styles.emptyListText}>{t(text)}</Text> : null}
+    </View>
+  );
+};
+
 export const SearchField = ({ value, onChangeText, style }) => {
   const t = useT();
   return (

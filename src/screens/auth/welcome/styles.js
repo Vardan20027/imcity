@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import { COLORS } from '../../../assets/rootStyles';
+import { COLORS, Fonts } from '../../../assets/rootStyles';
 
 const styles = StyleSheet.create({
 
@@ -10,17 +10,20 @@ const styles = StyleSheet.create({
       paddingTop: normalize(24),
     },
     title: {
-      fontSize: normalize(20),
-      fontWeight: '600',
+      fontFamily: Fonts.arm.semi_bold,
+      fontSize: normalize(18),
+      lineHeight: normalize(26),
       color: COLORS.textPrimary,
       textAlign: 'center',
     },
     titleBrand: {
       color: COLORS.primary,
-      fontWeight: '700',
     },
     subtitle: {
-      marginTop: normalize(20),
+      marginTop: normalize(8),
+      maxWidth: normalize(207),
+      alignSelf: 'center',
+      fontFamily: Fonts.arm.regular,
       fontSize: normalize(14),
       color: COLORS.textSecondary,
       textAlign: 'center',
