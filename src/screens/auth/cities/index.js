@@ -7,8 +7,7 @@ import OnboardingHeader from '../../../components/onboarding/header';
 import MIcon from '../../../components/svgs';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import { useApiList } from '../../../state/reads/useList';
-import { getCities } from '../../../state/reads/operations';
+import { useGetCitiesQuery } from '../../../state/api';
 import { nameOf } from '../../../state/reads/shape';
 import { setRegistration } from '../draft';
 import { useT } from '../../../locales/useT';
@@ -20,8 +19,8 @@ const ChooseCity = ({ navigation }) => {
   const t = useT();
   const [selectedCity, setSelectedCity] = useState(null);
   const [open, setOpen] = useState(false);
-  const remoteCities = useApiList(getCities);
-  const cities = pickCities(remoteCities || CITIES)
+  const { data: remoteCities } = useGetCitiesQuery();
+  const cities = pickCities(remoteCities?.length ? remoteCities : CITIES)
     .map(city => ({
       id: city?.id ?? nameOf(city),
       name: nameOf(city),

@@ -41,8 +41,7 @@ import {
   CommentIcon,
 } from './icons';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import { useApiItem, useApiList } from '../../../state/reads/useList';
-import { getGallery, getPlaceById } from '../../../state/reads/operations';
+import { useGetPlaceGalleryQuery, useGetPlaceQuery } from '../../../state/api';
 import { imageSource, mapGalleryPhoto, mapPlace, numericId } from '../../../state/reads/shape';
 import { useT } from '../../../locales/useT';
 import HeroGlow from '../../../components/heroGlow';
@@ -117,8 +116,9 @@ const BusinessScreen = ({ navigation }) => {
   const t = useT();
   const route = useRoute();
   const params = route.params || {};
-  const remote = useApiItem(getPlaceById, numericId(params.id));
-  const gallery = useApiList(getGallery, numericId(params.id));
+  const placeId = numericId(params.id);
+  const { data: remote } = useGetPlaceQuery(placeId, { skip: !placeId });
+  const { data: gallery } = useGetPlaceGalleryQuery(placeId, { skip: !placeId });
   const galleryShots = (gallery || []).map(mapGalleryPhoto).filter(Boolean);
   const business = {
     ...DEFAULTS,

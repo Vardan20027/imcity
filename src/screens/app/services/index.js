@@ -12,8 +12,8 @@ import { SERVICE_CATEGORIES, SHOPS } from './data';
 import { CITY_NAMES, pickCities } from '../../../constants/cities';
 import { AttractionsScreen, AttractionDetailScreen } from './attractions';
 import { CategoryListScreen, PlaceGridScreen } from './lists';
-import { useApiList } from '../../../state/reads/useList';
-import { getCategories, getCities } from '../../../state/reads/operations';
+import { useGetCategoriesQuery, useGetCitiesQuery } from '../../../state/api';
+import { USE_MOCKS } from '../../../state/api/mocks';
 import { nameOf } from '../../../state/reads/shape';
 import { toPhrase } from '../../../locales/catalog';
 import { useT } from '../../../locales/useT';
@@ -22,18 +22,18 @@ import styles from './styles';
 const Stack = createNativeStackNavigator();
 
 const CATEGORIES = [
-  { key: 'restaurants', title: 'Ռեստորաններ', icon: 'restaurant', screen: 'grid', count: '112' },
-  { key: 'hotels', title: 'Հյուրանոցներ', icon: 'hotel', screen: 'grid', count: '112' },
-  { key: 'cafes', title: 'Սրճարաններ', icon: 'cafe', screen: 'grid', count: '112' },
-  { key: 'entertainment', title: 'Ժամանց', icon: 'entertainment', screen: 'grid', count: '112' },
-  { key: 'tourism', title: 'Տուրիզմ', icon: 'tourism', screen: 'grid', count: '112' },
-  { key: 'rest', title: 'Հանգստի վայրեր', icon: 'rest', screen: 'grid', count: '112' },
-  { key: 'shops', title: 'Խանութներ', icon: 'shops', screen: 'shops', chevron: true, count: '112' },
-  { key: 'transport', title: 'Տրանսպորտ', icon: 'transport', screen: 'grid', count: '112' },
-  { key: 'charging', title: 'Լիցքավորում', icon: 'charging', screen: 'grid', count: '112' },
-  { key: 'services', title: 'Ծառայութ-ներ', icon: 'services', screen: 'services', chevron: true, count: '112' },
-  { key: 'production', title: 'Արտադրություն', icon: 'production', screen: 'grid', count: '112' },
-  { key: 'medicine', title: 'Բժշկություն', icon: 'medicine', screen: 'grid', count: '112' },
+  { key: 'restaurants', title: 'Ռեստորաններ', icon: 'restaurant', screen: 'grid' },
+  { key: 'hotels', title: 'Հյուրանոցներ', icon: 'hotel', screen: 'grid' },
+  { key: 'cafes', title: 'Սրճարաններ', icon: 'cafe', screen: 'grid' },
+  { key: 'entertainment', title: 'Ժամանց', icon: 'entertainment', screen: 'grid' },
+  { key: 'tourism', title: 'Տուրիզմ', icon: 'tourism', screen: 'grid' },
+  { key: 'rest', title: 'Հանգստի վայրեր', icon: 'rest', screen: 'grid' },
+  { key: 'shops', title: 'Խանութներ', icon: 'shops', screen: 'shops', chevron: true },
+  { key: 'transport', title: 'Տրանսպորտ', icon: 'transport', screen: 'grid' },
+  { key: 'charging', title: 'Լիցքավորում', icon: 'charging', screen: 'grid' },
+  { key: 'services', title: 'Ծառայութ-ներ', icon: 'services', screen: 'services', chevron: true },
+  { key: 'production', title: 'Արտադրություն', icon: 'production', screen: 'grid' },
+  { key: 'medicine', title: 'Բժշկություն', icon: 'medicine', screen: 'grid' },
 ];
 
 const BY_SLUG = {
@@ -51,10 +51,13 @@ const BY_SLUG = {
   medicine: { key: 'medicine', title: 'Բժշկություն', icon: 'medicine', screen: 'grid' },
 };
 
-const placeCount = item => {
-  const value = item?.places_count ?? item?.count ?? item?.total ?? item?.places;
-  if (value == null || value === '') return '';
-  return String(value);
+// Place counts come from /categories. Before they arrive (or with no server)
+// the tiles show none, unless the dev mocks are on.
+const MOCK_COUNT = '112';
+const MOCK_FEATURED_COUNT = '148';
+const countLabel = (count, mock) => {
+  if (USE_MOCKS && !count) return mock;
+  return count == null ? '' : String(count);
 };
 
 const ServicesHome = ({ navigation }) => {
@@ -62,9 +65,9 @@ const ServicesHome = ({ navigation }) => {
   const [city, setCity] = useState('Երևան');
   const [cityOpen, setCityOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const remoteCategories = useApiList(getCategories);
-  const remoteCities = useApiList(getCities);
-  const categories = remoteCategories
+  const { data: remoteCategories } = useGetCategoriesQuery();
+  const { data: remoteCities } = useGetCitiesQuery();
+  const categories = remoteCategories?.length
     ? remoteCategories
         .filter(item => item?.slug !== 'attractions')
         .map((item, index) => {
@@ -74,20 +77,19 @@ const ServicesHome = ({ navigation }) => {
           const fallback = known || CATEGORIES[index % CATEGORIES.length];
           return {
             key: known?.key || String(item?.id ?? item?.slug ?? index),
+            categoryId: item?.id,
             title: known?.title || toPhrase(nameOf(item)) || fallback.title,
             icon: known?.icon || fallback.icon,
             screen: known?.screen || 'grid',
             chevron: known?.chevron,
-            count: placeCount(item) || '112',
+            count: countLabel(item?.placesCount, MOCK_COUNT),
           };
         })
         .filter(item => item.title)
-    : CATEGORIES;
-  const featuredCount =
-    placeCount(
-      (remoteCategories || []).find(item => /տեսարժան|attraction/i.test(nameOf(item))),
-    ) || '148';
-  const cityNames = pickCities(remoteCities ? remoteCities.map(nameOf) : CITY_NAMES).map(toPhrase);
+    : CATEGORIES.map(item => ({ ...item, count: countLabel(null, MOCK_COUNT) }));
+  const attractions = (remoteCategories || []).find(item => item?.slug === 'attractions');
+  const featuredCount = countLabel(attractions?.placesCount, MOCK_FEATURED_COUNT);
+  const cityNames = pickCities(remoteCities?.length ? remoteCities.map(nameOf) : CITY_NAMES).map(toPhrase);
 
   const onNotifications = useCallback(() => {
     navigation.navigate(ROUT_NAMES.NOTIFICATIONS);
@@ -95,7 +97,7 @@ const ServicesHome = ({ navigation }) => {
 
   const openCategory = item => {
     if (item.screen === 'attractions') {
-      navigation.navigate('Attractions');
+      navigation.navigate('Attractions', { categoryId: item.categoryId });
       return;
     }
     if (item.screen === 'shops') {
@@ -109,7 +111,11 @@ const ServicesHome = ({ navigation }) => {
       });
       return;
     }
-    navigation.navigate('PlaceGrid', { title: item.title, key: item.key });
+    navigation.navigate('PlaceGrid', {
+      title: item.title,
+      key: item.key,
+      categoryId: item.categoryId,
+    });
   };
 
   const needle = query.trim().toLowerCase();
@@ -150,7 +156,7 @@ const ServicesHome = ({ navigation }) => {
           <TouchableOpacity
             style={styles.featured}
             activeOpacity={0.85}
-            onPress={() => navigation.navigate('Attractions')}
+            onPress={() => navigation.navigate('Attractions', { categoryId: attractions?.id })}
           >
             <View style={styles.featuredIcon}>
               <ServiceIcon name="attraction" size={24} />

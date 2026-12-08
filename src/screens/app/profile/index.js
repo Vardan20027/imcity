@@ -1,10 +1,8 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { COLORS } from '../../../assets/rootStyles';
-import dispatch from '../../../utils/dispatch/dispatch';
-import { getCurrentUser } from '../../../state/reads/operations';
-import { mapCurrentUser } from '../../../state/reads/shape';
-import { updateProfile, useProfile } from './data';
+import { useGetCurrentUserQuery } from '../../../state/api';
+import { useProfile } from './data';
 import ProfileBody from './profileBody';
 import { P } from './routes';
 
@@ -13,20 +11,8 @@ const Stack = createNativeStackNavigator();
 const ProfileHome = ({ navigation }) => {
   const user = useProfile();
 
-  useEffect(() => {
-    let live = true;
-    dispatch(getCurrentUser())
-      .unwrap()
-      .then(data => {
-        if (!live) return;
-        const patch = mapCurrentUser(data);
-        if (Object.keys(patch).length) updateProfile(patch);
-      })
-      .catch(error => console.error('Failed to load current user:', error));
-    return () => {
-      live = false;
-    };
-  }, []);
+  // Refetched when the tab mounts; SessionSync copies the reply into the profile store.
+  useGetCurrentUserQuery(undefined, { refetchOnMountOrArgChange: true });
 
   return (
     <ProfileBody

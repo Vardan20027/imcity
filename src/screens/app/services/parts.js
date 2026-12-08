@@ -149,6 +149,7 @@ export const EmotionFilters = ({ selectedIds, onToggle }) => (
     horizontal
     showsHorizontalScrollIndicator={false}
     keyboardShouldPersistTaps="handled"
+    style={styles.chipsRow}
     contentContainerStyle={styles.chipsContent}
   >
     {CHIPS.map(chip => (

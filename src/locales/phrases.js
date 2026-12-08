@@ -475,4 +475,16 @@ export const PHRASES = {
     en: 'A calm place, tasty food',
     ru: 'Уютное место, вкусная еда',
   },
+  'Չհաջողվեց բեռնել': { en: "Couldn't load", ru: 'Не удалось загрузить' },
+  'Կրկին փորձել': { en: 'Try again', ru: 'Повторить' },
+  'Ծառայությունը ժամանակավորապես անհասանելի է': {
+    en: 'The service is temporarily unavailable',
+    ru: 'Сервис временно недоступен',
+  },
+  'Փորձեք մի փոքր ուշ': { en: 'Please try again a little later', ru: 'Попробуйте немного позже' },
+  'Թարմացրեք հավելվածը': { en: 'Update the app', ru: 'Обновите приложение' },
+  'Այս տարբերակն այլևս չի աջակցվում: Տեղադրեք վերջին տարբերակը': {
+    en: 'This version is no longer supported. Install the latest version.',
+    ru: 'Эта версия больше не поддерживается. Установите последнюю версию.',
+  },
 };

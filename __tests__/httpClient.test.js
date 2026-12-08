@@ -1,6 +1,7 @@
 import { AxiosError } from 'axios';
 import HttpClient from '../src/services/HttpClient';
 import { getAuthToken, refreshToken, signOut } from '../src/services/api/auth';
+import { show_toast } from '../src/state/snackbars';
 
 jest.mock('../src/services/api/auth/token', () => ({}));
 jest.mock('../src/services/api/auth', () => ({
@@ -108,4 +109,22 @@ test('a replay that is still 403 is not refreshed again', async () => {
   expect(error.response.status).toBe(403);
   expect(calls).toHaveLength(2);
   expect(refreshToken).toHaveBeenCalledTimes(1);
+});
+
+test('a failed request shows the error toast', async () => {
+  getAuthToken.mockResolvedValue(null);
+  serve([500]);
+
+  await HttpClient.get('/cities').catch(() => {});
+
+  expect(show_toast).toHaveBeenCalledTimes(1);
+});
+
+test('a failed silent request leaves the error to the screen', async () => {
+  getAuthToken.mockResolvedValue(null);
+  serve([500]);
+
+  await HttpClient.get('/cities', { silent: true }).catch(() => {});
+
+  expect(show_toast).not.toHaveBeenCalled();
 });

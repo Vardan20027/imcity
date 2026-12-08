@@ -17,8 +17,7 @@ import MIcon from '../../../components/svgs';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { EMOTIONS } from '../../../constants/emotions/data';
 import { ROUT_NAMES } from '../../../constants/rout';
-import { useApiList } from '../../../state/reads/useList';
-import { getCities } from '../../../state/reads/operations';
+import { useGetCitiesQuery } from '../../../state/api';
 import { nameOf } from '../../../state/reads/shape';
 import { toPhrase } from '../../../locales/catalog';
 import { CITY_NAMES, pickCities } from '../../../constants/cities';
@@ -707,8 +706,8 @@ const HomeScreen = ({ navigation }) => {
     if (!user.emotions?.length) return;
     setSelectedIds(current => (current.size ? current : new Set(user.emotions.map(item => item.id))));
   }, [user.emotions]);
-  const remoteCities = useApiList(getCities);
-  const cityNames = pickCities(remoteCities ? remoteCities.map(nameOf) : CITY_NAMES).map(toPhrase);
+  const { data: remoteCities } = useGetCitiesQuery();
+  const cityNames = pickCities(remoteCities?.length ? remoteCities.map(nameOf) : CITY_NAMES).map(toPhrase);
   const needle = query.trim().toLowerCase();
   const feed = FEED.filter(item => {
     const matchesEmotion =

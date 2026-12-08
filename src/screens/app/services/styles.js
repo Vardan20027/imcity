@@ -212,6 +212,11 @@ const styles = StyleSheet.create({
     fontSize: normalize(14),
   },
 
+  // A ScrollView grows by default; under a short list the row would take
+  // half the spare height.
+  chipsRow: {
+    flexGrow: 0,
+  },
   chipsContent: {
     paddingHorizontal: normalize(16),
     paddingTop: normalize(16),
@@ -393,6 +398,9 @@ const styles = StyleSheet.create({
     color: COLORS.black[50],
   },
 
+  listState: {
+    width: '100%',
+  },
   placeGrid: {
     paddingHorizontal: normalize(12),
     paddingTop: normalize(16),

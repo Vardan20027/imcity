@@ -6,8 +6,7 @@ import styles from './styles';
 import MIcon from '../../../components/svgs';
 import OnboardingHeader from '../../../components/onboarding/header';
 import { EMOTIONS } from '../../../constants/emotions/data';
-import { useApiList } from '../../../state/reads/useList';
-import { getEmotions } from '../../../state/reads/operations';
+import { useGetEmotionsQuery } from '../../../state/api';
 import { nameOf } from '../../../state/reads/shape';
 import { setRegistration } from '../draft';
 import { useT } from '../../../locales/useT';
@@ -16,8 +15,9 @@ import { useT } from '../../../locales/useT';
 const EmotionsScreen = ({ navigation }) => {
   const t = useT();
   const [selectedIds, setSelectedIds] = useState([]);
-  const remoteEmotions = useApiList(getEmotions);
-  const emotions = remoteEmotions
+  const { data: remoteEmotions } = useGetEmotionsQuery();
+  // Names and ids from the server; icons and colours stay the app's own.
+  const emotions = remoteEmotions?.length
     ? remoteEmotions.map((item, index) => {
         const style = EMOTIONS[index % EMOTIONS.length];
         return {

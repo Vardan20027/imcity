@@ -13,12 +13,16 @@ import {
   useEmotionFilter,
 } from './parts';
 import { openBusiness } from './attractions';
-import { GRID_BY_KEY, HOTELS, matchesCategory } from './data';
-import { useApiList } from '../../../state/reads/useList';
-import { getPlaces } from '../../../state/reads/operations';
+import { GRID_BY_KEY, HOTELS } from './data';
+import { useGetPlacesInfiniteQuery } from '../../../state/api';
+import { USE_MOCKS } from '../../../state/api/mocks';
+import { nearEnd, useDebounced, usePagedList } from '../../../state/api/paging';
 import { nameOf, remoteImage } from '../../../state/reads/shape';
+import LoadState, { loadProps } from '../../../components/loadState';
 import { useT } from '../../../locales/useT';
 import styles from './styles';
+
+const EMPTY_TITLE = 'Առայժմ տվյալներ չկան';
 
 const PlaceCard = ({ item, onPress }) => {
   const [saved, setSaved] = useState(false);
@@ -55,24 +59,37 @@ export const PlaceGridScreen = () => {
   const route = useRoute();
   const title = route.params?.title || 'Հյուրանոցներ';
   const key = route.params?.key;
-  const remotePlaces = useApiList(getPlaces);
+  const categoryId = route.params?.categoryId;
+  const subCategoryId = route.params?.subCategoryId;
   const [query, setQuery] = useState('');
+  const search = useDebounced(query.trim());
   const { selectedIds, toggle } = useEmotionFilter();
+  // The server filters by category and search. Lists opened without an id
+  // (the sample shop and service lists) have nothing to ask it for.
+  const places = usePagedList(
+    useGetPlacesInfiniteQuery,
+    { category_id: categoryId, sub_category_id: subCategoryId, search },
+    { skip: !categoryId && !subCategoryId },
+  );
+  const fromApi = useMemo(
+    () =>
+      places.items
+        .map(item => ({
+          id: item?.id,
+          name: nameOf(item),
+          image: remoteImage(item?.image || item?.cover || item?.photo),
+          logo: remoteImage(item?.logo),
+        }))
+        .filter(item => item.name),
+    [places.items],
+  );
   const items = useMemo(() => {
-    const fromApi = (remotePlaces || [])
-      .filter(item => matchesCategory(item, key, title))
-      .map(item => ({
-        id: item?.id,
-        name: nameOf(item),
-        image: remoteImage(item?.image || item?.cover || item?.photo),
-        logo: remoteImage(item?.logo),
-      }))
-      .filter(item => item.name);
-    const source = fromApi.length ? fromApi : GRID_BY_KEY[key] || HOTELS;
+    if (fromApi.length || !USE_MOCKS) return fromApi;
     const needle = query.trim().toLowerCase();
-    if (!needle) return source;
-    return source.filter(item => item.name.toLowerCase().includes(needle));
-  }, [remotePlaces, key, title, query]);
+    const sample = GRID_BY_KEY[key] || HOTELS;
+    return needle ? sample.filter(item => item.name.toLowerCase().includes(needle)) : sample;
+  }, [fromApi, key, query]);
+  const state = loadProps(places);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -83,6 +100,8 @@ export const PlaceGridScreen = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.placeGrid}
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={200}
+        onScroll={event => nearEnd(event) && places.loadMore()}
       >
         {items.map(item => (
           <PlaceCard
@@ -91,6 +110,9 @@ export const PlaceGridScreen = () => {
             onPress={() => openBusiness(navigation, item)}
           />
         ))}
+        {items.length ? null : (
+          <LoadState {...state} emptyTitle={EMPTY_TITLE} style={styles.listState} />
+        )}
       </ScrollView>
     </SafeAreaView>
   );

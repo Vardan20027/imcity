@@ -95,12 +95,16 @@ const handleError = async error => {
         endpoint: `${error?.config?.method} ${error?.config?.url}`,
       }),
   );
-  dispatch(
-    show_toast({
-      message: 'Ops, something went wrong',
-      type: toastMessageTypes.ERROR,
-    }),
-  );
+  // Requests sent with `silent: true` (RTK Query reads) show their own error
+  // state, so they skip the global toast.
+  if (!originalRequest?.silent) {
+    dispatch(
+      show_toast({
+        message: 'Ops, something went wrong',
+        type: toastMessageTypes.ERROR,
+      }),
+    );
+  }
   console.log(status, 'error.response.status');
 
   return Promise.reject(error);

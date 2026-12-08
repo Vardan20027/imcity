@@ -103,26 +103,6 @@ export const SERVICE_CATEGORIES = [
   { id: 'security', icon: 'svc_security', title: 'Անվտանգություն' },
 ];
 
-export const matchesCategory = (place, key, title) => {
-  const blob = [
-    place?.category?.slug,
-    place?.category?.name,
-    place?.category?.title,
-    place?.category_name,
-    typeof place?.category === 'string' ? place.category : '',
-    place?.type,
-    place?.slug,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-  if (!blob) return false;
-  return [key, title].some(value => {
-    const needle = String(value || '').trim().toLowerCase();
-    return needle && blob.includes(needle);
-  });
-};
-
 export const GRID_BY_KEY = {
   hotels: HOTELS,
   restaurants: RESTAURANTS,

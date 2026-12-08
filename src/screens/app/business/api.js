@@ -9,10 +9,13 @@ import {
   uploadGallery,
 } from '../../../state/reads/operations';
 import { asList, mapGalleryPhoto, recordOf } from '../../../state/reads/shape';
+import { invalidate } from '../../../state/api';
 
+// Every write here changes a place or its gallery: cached reads of those
+// refetch.
 const run = async (action, payload) => {
   const response = await dispatch(action(payload)).unwrap();
-  console.log('Success payload:', response);
+  dispatch(invalidate(['Place', 'Gallery']));
   return response;
 };
 

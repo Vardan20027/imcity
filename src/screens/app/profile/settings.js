@@ -63,8 +63,7 @@ import { currentLanguage, setLanguage } from '../../../services/language';
 import { useT } from '../../../locales/useT';
 import { toPhrase } from '../../../locales/catalog';
 import { pickCities } from '../../../constants/cities';
-import { useApiList } from '../../../state/reads/useList';
-import { getCities, getEmotions } from '../../../state/reads/operations';
+import { useGetCitiesQuery, useGetEmotionsQuery } from '../../../state/api';
 import { nameOf } from '../../../state/reads/shape';
 import styles from './styles';
 
@@ -221,7 +220,7 @@ export const EditProfileScreen = ({ navigation }) => {
   const [cityOpen, setCityOpen] = useState(false);
   const [calendar, setCalendar] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
-  const remoteCities = useApiList(getCities);
+  const { data: remoteCities } = useGetCitiesQuery();
   const cities = CITIES.filter(item => t(item).toLowerCase().includes(cityQuery.trim().toLowerCase()));
 
   const saveProfile = async () => {
@@ -372,8 +371,8 @@ export const CityScreen = ({ navigation }) => {
   const user = useProfile();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(toPhrase(user.city));
-  const remoteCities = useApiList(getCities);
-  const source = pickCities(remoteCities ? remoteCities.map(nameOf) : CITIES).map(toPhrase);
+  const { data: remoteCities } = useGetCitiesQuery();
+  const source = pickCities(remoteCities?.length ? remoteCities.map(nameOf) : CITIES).map(toPhrase);
   const cities = source.filter(item => t(item).toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <Screen scroll>
@@ -429,8 +428,8 @@ export const LanguageScreen = ({ navigation }) => {
 export const EmotionsScreen = ({ navigation }) => {
   const t = useT();
   const user = useProfile();
-  const remoteEmotions = useApiList(getEmotions);
-  const emotions = remoteEmotions
+  const { data: remoteEmotions } = useGetEmotionsQuery();
+  const emotions = remoteEmotions?.length
     ? remoteEmotions.map((item, index) => {
         const style = EMOTIONS[index % EMOTIONS.length];
         return {

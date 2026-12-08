@@ -1,11 +1,12 @@
 import { useRoute } from '@react-navigation/native';
-import { useEffect } from 'react';
 import { useCreatedBusiness, usePromoted } from '../register/store';
-import { useApiItem, useApiList } from '../../../../state/reads/useList';
-import { getCurrentUser, getGallery, getPlaceDetail } from '../../../../state/reads/operations';
-import { mapCurrentUser, mapGalleryPhoto, mapPlace, numericId } from '../../../../state/reads/shape';
-import { updateProfile, useProfile } from '../../profile/data';
-import dispatch from '../../../../utils/dispatch/dispatch';
+import {
+  useGetCurrentUserQuery,
+  useGetPlaceDetailQuery,
+  useGetPlaceGalleryQuery,
+} from '../../../../state/api';
+import { mapGalleryPhoto, mapPlace, numericId } from '../../../../state/reads/shape';
+import { useProfile } from '../../profile/data';
 
 const hotel = require('../../../../assets/images/home/hotel.png');
 const memory = require('../../../../assets/images/home/memory.png');
@@ -105,23 +106,11 @@ export const useBusinessPage = () => {
   const explicitId = route.params?.id || route.params?.placeId || created?.id || created?.placeId;
   const placeId = numericId(explicitId || user.placeId);
 
-  useEffect(() => {
-    if (placeId) return undefined;
-    let live = true;
-    dispatch(getCurrentUser())
-      .unwrap()
-      .then(data => {
-        if (!live) return;
-        const patch = mapCurrentUser(data);
-        if (Object.keys(patch).length) updateProfile(patch);
-      })
-      .catch(error => console.error('Failed to load current user:', error));
-    return () => {
-      live = false;
-    };
-  }, [placeId]);
-  const remote = useApiItem(getPlaceDetail, placeId);
-  const gallery = useApiList(getGallery, placeId);
+  // Without a place id, ask the server which place the user owns; SessionSync
+  // copies place_id into the profile store and this hook runs again with it.
+  useGetCurrentUserQuery(undefined, { skip: Boolean(placeId), refetchOnMountOrArgChange: true });
+  const { data: remote } = useGetPlaceDetailQuery(placeId, { skip: !placeId });
+  const { data: gallery } = useGetPlaceGalleryQuery(placeId, { skip: !placeId });
   const source = created || (route.params?.name ? route.params : null);
   const sample = !created;
   const metrics = sample ? SAMPLE_METRICS : EMPTY_METRICS;
