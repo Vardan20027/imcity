@@ -13,7 +13,7 @@ import { replaceProfile } from '../../app/profile/data';
 import { setAuthenticated } from '../../../services/api/auth';
 import dispatch from '../../../utils/dispatch/dispatch';
 import { updateUserProfile } from '../../../state/user/operations/updateProfile';
-import { birthdayForApi, formatBirthday } from '../../../utils/birthday';
+import { formatBirthday } from '../../../utils/birthday';
 import { useT } from '../../../locales/useT';
 import { birthdateError, personNameError, usernameError } from '../../../utils/validate';
 
@@ -78,13 +78,20 @@ const InformationScreen = ({ navigation }) => {
       birthday,
       emotions: draft.emotions,
     });
+    // Only UpdateProfileDto fields: the backend rejects the whole request on any
+    // unknown field. It has no username, birthday or gender yet, so those stay local.
+    const [firstName, ...lastNames] = trimmedName.split(' ');
+    const lastName = lastNames.join(' ');
+    // Offline fallback cities have string ids that are not backend ids.
+    const cityId = Number.isInteger(draft.city?.id) ? draft.city.id : undefined;
+    const emotionIds = (draft.emotions || [])
+      .map(item => item?.id)
+      .filter(Number.isInteger);
     dispatch(updateUserProfile({
-      first_name: trimmedName,
-      username: usernameValue,
-      birthday: birthdayForApi(birthday),
-      gender,
-      city: draft.city.name || draft.city.id || '',
-      email: draft.email,
+      first_name: firstName,
+      ...(lastName ? { last_name: lastName } : {}),
+      ...(cityId != null ? { city_id: cityId } : {}),
+      ...(emotionIds.length ? { emotion_ids: emotionIds } : {}),
     })).catch(() => {});
     setAuthenticated(true);
   };

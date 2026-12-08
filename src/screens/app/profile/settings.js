@@ -58,7 +58,7 @@ import {
 import { P } from './routes';
 import { ChatComposer, VoiceBubble } from './voice';
 import { useContainer } from './hook';
-import { birthdayForApi, formatBirthday, parseBirthday } from '../../../utils/birthday';
+import { formatBirthday, parseBirthday } from '../../../utils/birthday';
 import { currentLanguage, setLanguage } from '../../../services/language';
 import { useT } from '../../../locales/useT';
 import { toPhrase } from '../../../locales/catalog';
@@ -68,22 +68,21 @@ import { getCities, getEmotions } from '../../../state/reads/operations';
 import { nameOf } from '../../../state/reads/shape';
 import styles from './styles';
 
-const GENDER_TO_API = {
-  Իգական: 'female',
-  Արական: 'male',
-};
-
-const profilePayload = ({ name, handle, birthday, gender, city }) => {
-  const parts = name.trim().split(/\s+/);
+// Only UpdateProfileDto fields: the backend rejects the whole request on any
+// unknown field. It has no username, birthday or gender yet, so those stay local.
+const profilePayload = ({ name, cityId }) => {
+  const [firstName, ...lastNames] = name.trim().split(/\s+/);
+  const lastName = lastNames.join(' ');
   return {
-    first_name: parts[0] || '',
-    last_name: parts.slice(1).join(' '),
-    username: handle.trim().replace(/^@/, ''),
-    birthday: birthdayForApi(birthday),
-    gender: GENDER_TO_API[gender] || gender,
-    city,
+    first_name: firstName,
+    ...(lastName ? { last_name: lastName } : {}),
+    ...(Number.isInteger(cityId) ? { city_id: cityId } : {}),
   };
 };
+
+// The edit screen keeps the city as a name; the backend wants its numeric id.
+const cityIdOf = (remoteCities, city) =>
+  (remoteCities || []).find(item => toPhrase(nameOf(item)) === toPhrase(city))?.id;
 
 const cardLook = (on, backgroundColor) => [
   styles.emotionCard,
@@ -222,12 +221,14 @@ export const EditProfileScreen = ({ navigation }) => {
   const [cityOpen, setCityOpen] = useState(false);
   const [calendar, setCalendar] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
+  const remoteCities = useApiList(getCities);
   const cities = CITIES.filter(item => t(item).toLowerCase().includes(cityQuery.trim().toLowerCase()));
 
   const saveProfile = async () => {
     if (saving) return;
     setSaving(true);
-    const ok = await handleUpdateProfile(profilePayload({ name, handle, birthday, gender, city }));
+    const cityId = cityIdOf(remoteCities, city);
+    const ok = await handleUpdateProfile(profilePayload({ name, cityId }));
     setSaving(false);
     if (!ok) return;
     updateProfile({ name: name.trim(), handle: handle.trim(), birthday, gender, city });

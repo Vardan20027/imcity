@@ -1,9 +1,9 @@
 import axios from "axios";
 import DeviceInfo from 'react-native-device-info';
-import i18n from 'i18next';
 import {deviceInfo} from '../../assets/deviceInfo';
 import {baseUrl} from '../../constants/url';
-import { getAuthToken, refreshToken } from '../api/auth';
+import { currentLanguage } from '../language';
+import { getAuthToken, isSessionExpired, refreshToken, signOut } from '../api/auth';
 import dispatch from "../../utils/dispatch/dispatch";
 import {
   dataAPIFailure,
@@ -28,8 +28,6 @@ const HttpClient = axios.create(requestConfig);
 const handleRequest = async config => {
   const token = await getAuthToken();
   console.log(token, 'token:handleRequest');
-  const locale = i18n.language;
-  console.log(locale)
   dispatch(
     dataAPIRequest({
       endpoint: `${config?.method} ${config?.url}`,
@@ -37,7 +35,8 @@ const handleRequest = async config => {
     }),
   );
   if (config.headers) {
-    config.headers['X-localization'] = locale;
+    // The backend picks the response language from Accept-Language (or ?lang=).
+    config.headers['Accept-Language'] = currentLanguage();
     try {
       const res = await DeviceInfo.getUniqueId();
       if (deviceInfo.ios) {
@@ -70,6 +69,27 @@ const handleResponse = response => {
 
 const handleError = async error => {
   console.log(error, "Error:444");
+  const status = error?.response?.status;
+  const originalRequest = error?.config;
+
+  // The backend answers 403 "Access token invalid or expired": get a new access
+  // token and replay the request once. The request interceptor reads the new
+  // token from storage, so the replay carries it. A 403 on a request sent
+  // without a token (sign-in, verify) is not an expired session.
+  const sentToken = Boolean(originalRequest?.headers?.Authorization);
+  if (status === 403 && sentToken && !originalRequest._retry) {
+    originalRequest._retry = true;
+    try {
+      await refreshToken();
+      return HttpClient(originalRequest);
+    } catch (tokenRefreshError) {
+      console.error('Token refresh error:', tokenRefreshError);
+      if (isSessionExpired(tokenRefreshError)) {
+        await signOut();
+      }
+    }
+  }
+
   dispatch(
       dataAPIFailure({
         endpoint: `${error?.config?.method} ${error?.config?.url}`,
@@ -81,42 +101,7 @@ const handleError = async error => {
       type: toastMessageTypes.ERROR,
     }),
   );
-  if (error.response && error.response.status === 500) {
-    dispatch(
-      show_toast({
-        message: 'Ops, something went wrong',
-        type: toastMessageTypes.ERROR,
-      }),
-    );
-  }
-  console.log(error.response.status, 'error.response.status');
-
-  if (error.response && error.response.status === 401) {
-    // dispatch(userLogAuth({}));
-  }
-  if (error.response && error.response?.status === 403) {
-    const originalRequest = error.config;
-    if (error.response.status === 403 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      try {
-        const newAccessToken = await refreshToken({
-          token: error?.response?.data?.refreshToken,
-        });
-        HttpClient.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-        return HttpClient(originalRequest);
-      } catch (tokenRefreshError) {
-        // Handle error in refreshing token
-        console.error('Token refresh error:', tokenRefreshError);
-        return Promise.reject(tokenRefreshError);
-      }
-    }
-
-    return Promise.reject(error);
-  }
-
-  if (error.response && error.response.data && error.response.status !== 401) {
-  }
+  console.log(status, 'error.response.status');
 
   return Promise.reject(error);
 };

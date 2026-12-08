@@ -75,7 +75,7 @@ export const getGallery = read('places/getGallery', id => {
 export const uploadGallery = read('places/uploadGallery', ({ placeId, files }) => {
   const body = new FormData();
   files.forEach(file => {
-    body.append('images[]', {
+    body.append('images', {
       uri: file.uri,
       type: file.type || 'image/jpeg',
       name: file.fileName || file.name || 'photo.jpg',
