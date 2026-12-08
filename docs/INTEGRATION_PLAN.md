@@ -141,7 +141,7 @@ Every phase is checked with the mock fallback **off**.
 7. **Field errors:** show the server's per-field `message` object on the form fields.
 8. **`/mobile` gate** for force update and maintenance.
 
-**Phase 0 status** (not committed yet):
+**Phase 0 status** (committed in `0944808`):
 - **Done:**
   - `src/state/api` holds the data layer: endpoints, the axios base query, mappers, error shape, paging helpers and the mock flag.
   - `App.js` has the `Provider`.
@@ -183,6 +183,42 @@ Every phase is checked with the mock fallback **off**.
 
 **Phase 1: session and profile.** Cold start; the profile header from `current-user`; language as `locale`; avatar; change password once its fields are known.
 
+**Phase 1 status** (not committed yet):
+- **Done:**
+  - **Cold start.** The profile store is saved on the device while signed in (`profile/data.js`) and read back before the app opens, so the header shows straight away and `current-user` then refreshes it. Signing out clears it. Only the listed fields are kept, and only `{ uri }` avatars.
+  - **`current-user` merge.** It now keeps the user's `id` and city id. An empty or missing emotion list no longer wipes the emotions chosen on the device.
+  - **Profile writes are RTK Query mutations:** `updateProfile`, `updateProfileImage`, `changePassword`. They are silent, and each screen shows the error in one place, under its button, with no toast. The text is the server's message when it refused the request (4xx other than 401/403), otherwise "Չհաջողվեց պահպանել". The old `changePassword` and `updateProfileImage` thunks are gone; `updateUserProfile` stays for the sign-up information step.
+  - **City (settings):** sends `{ city_id }` for the server's cities. The tick moves at once and goes back to the last accepted city if the save fails. The built-in list shown while the server's list loads has no ids, so a tap there isn't sent and shows the same "couldn't save" line.
+  - **Emotions (settings):** Save now sends `{ emotion_ids }`. Before, it only went back. It saves only once the server's list has loaded, and only the emotions that list shows. A saved id it doesn't show (one picked from another list at sign-up) doesn't count toward the 3 and is never sent.
+  - **Edit profile:** sends `first_name`, `last_name`, and `city_id` when the city changed. A changed city with no server id is not sent.
+  - **Avatar:** after an upload the store takes the image the reply names, otherwise the picked file.
+  - **Locale.** The app language wins over the account's locale.
+    - Sign-up sends `locale`, so the verification email is already in the app language.
+    - While signed in, `SessionSync` sends `{ locale }` when the app language differs from the last locale the server accepted, so once per sign-in and once per language change. A failed send is retried on the next language change or the next time `SessionSync` mounts (app start or sign-in).
+  - **Tests:**
+    - the saved profile (gate, read-back, avatars, sign-out);
+    - the `current-user` merge;
+    - the exact request bodies (`city_id`, `emotion_ids`, `locale`, change password, multipart image);
+    - the sign-up `locale`;
+    - the `SessionSync` locale send.
+  - **Checked in the simulator, signed out** (the server answers 401). For City and Emotions, a harness-only copy of the error line showed that 401, so those saves really went out. Edit profile with the city unchanged always sends.
+    - City reverts the tick and shows the error.
+    - Emotions and Edit profile show the error and stay on the screen.
+    - With a stale emotion id seeded, three emotions could still be picked and the save went out.
+    - No toast in any of them.
+- **Not checked:**
+  - Anything signed in. The replies of `current-user`, `update-profile`, `update-profile-image` and `change-password` are still unseen. Change password was not tried, so no password went to the server.
+  - Start-up order: `RootNavigator` reading the saved profile before it opens the app. The tests cover the store, but this needs a stored token.
+  - The avatar upload (needs the photo picker and a session).
+- **Guesses:**
+  - The change-password body `{ current_password, password, password_confirmation }`, because `ChangePasswordDto` lists no fields (backend question 1).
+  - Where `update-profile-image` puts the new image in its reply (`avatar`, `image` or `profile_image` are read).
+- **Still local only:**
+  - handle, birthday and gender (backend question 4);
+  - "Delete photo", which has no endpoint;
+  - notification toggles, two-step verification, and changing email or phone.
+- **Server messages** come in whatever language the server writes them, sometimes English, whatever the app language.
+
 **Phase 2: browsing.** Categories and sub-categories; paged place lists; the place page (detail, gallery, Events tab, List tab); event details; the home feed; emotion counts.
 - Needs data on the server (section 5).
 
@@ -202,10 +238,10 @@ Every phase is checked with the mock fallback **off**.
 ## 5. Open questions
 
 **For the backend developer**
-1. **Document the DTOs.** Add `@ApiProperty` to the ~20 DTOs with no fields (API.md §5), and add response schemas for at least sign-in, current-user, refresh, goings, invitations, notifications, contacts, follows and reviews.
+1. **Document the DTOs.** Add `@ApiProperty` to the ~20 DTOs with no fields (API.md §5), and add response schemas for at least sign-in, current-user, refresh, update-profile-image, goings, invitations, notifications, contacts, follows and reviews. The most urgent is `ChangePasswordDto`: the app guesses its fields.
 2. **Confirm the list filters** in section 2. Add `city_id` (needed for the home city switcher), date filters for events, sorting, and an area search for the map.
 3. **Seed data.** Put test places and events on the server, or provide a staging server. Today both lists are empty.
-4. **Missing endpoints:** chat; profile stats (score, weekly activity, emotion totals, gold status); owner analytics; notification preferences; account deletion; changing email or phone; username, birthday and gender on the user; FAQ, support and report.
+4. **Missing endpoints:** chat; profile stats (score, weekly activity, emotion totals, gold status); owner analytics; notification preferences; account deletion; changing email or phone; username, birthday and gender on the user; removing the profile photo; FAQ, support and report.
 5. **Attractions:** how a regular user lists them (`/places/attractions` is admin only).
 6. **Confirm the assumptions:**
    - an emotion is `POST /reviews` with an emotion id;

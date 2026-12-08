@@ -476,6 +476,7 @@ export const PHRASES = {
     ru: 'Уютное место, вкусная еда',
   },
   'Չհաջողվեց բեռնել': { en: "Couldn't load", ru: 'Не удалось загрузить' },
+  'Չհաջողվեց պահպանել': { en: "Couldn't save", ru: 'Не удалось сохранить' },
   'Կրկին փորձել': { en: 'Try again', ru: 'Повторить' },
   'Ծառայությունը ժամանակավորապես անհասանելի է': {
     en: 'The service is temporarily unavailable',

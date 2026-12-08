@@ -64,7 +64,7 @@ import { useT } from '../../../locales/useT';
 import { toPhrase } from '../../../locales/catalog';
 import { pickCities } from '../../../constants/cities';
 import { useGetCitiesQuery, useGetEmotionsQuery } from '../../../state/api';
-import { nameOf } from '../../../state/reads/shape';
+import { mapCurrentUser, nameOf } from '../../../state/reads/shape';
 import styles from './styles';
 
 // Only UpdateProfileDto fields: the backend rejects the whole request on any
@@ -79,9 +79,44 @@ const profilePayload = ({ name, cityId }) => {
   };
 };
 
+// The city lists as { id, name }: the server's cities, whose ids are what a
+// save sends, or, until those load, the built-in names with no id (a city
+// without an id can't be saved).
+const cityOptions = remoteCities =>
+  remoteCities?.length
+    ? pickCities(remoteCities).map(item => ({
+        id: Number.isInteger(item?.id) ? item.id : null,
+        name: toPhrase(nameOf(item)),
+      }))
+    : pickCities(CITIES).map(name => ({ id: null, name: toPhrase(name) }));
+
 // The edit screen keeps the city as a name; the backend wants its numeric id.
 const cityIdOf = (remoteCities, city) =>
-  (remoteCities || []).find(item => toPhrase(nameOf(item)) === toPhrase(city))?.id;
+  cityOptions(remoteCities).find(item => item.name === toPhrase(city))?.id;
+
+const SAVE_FAILED = 'Չհաջողվեց պահպանել';
+
+// The line under a failed save: the server's own message when it refused the
+// request (a wrong current password, a field it rejected), otherwise a plain
+// "couldn't save". 401/403 are session problems the form can't fix.
+const saveErrorText = (error, t) => {
+  const status = error?.status;
+  const refused =
+    typeof status === 'number' && status >= 400 && status < 500 && status !== 401 && status !== 403;
+  return refused && error.message ? error.message : t(SAVE_FAILED);
+};
+
+// `error` is the normalized request error, or {} for a save the app couldn't
+// send at all (the server's lists aren't loaded).
+const SaveError = ({ error, style }) => {
+  const t = useT();
+  if (!error) return null;
+  return (
+    <Text style={[styles.errorText, style]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      {saveErrorText(error, t)}
+    </Text>
+  );
+};
 
 const cardLook = (on, backgroundColor) => [
   styles.emotionCard,
@@ -220,17 +255,38 @@ export const EditProfileScreen = ({ navigation }) => {
   const [cityOpen, setCityOpen] = useState(false);
   const [calendar, setCalendar] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
+  const [error, setError] = useState(null);
   const { data: remoteCities } = useGetCitiesQuery();
-  const cities = CITIES.filter(item => t(item).toLowerCase().includes(cityQuery.trim().toLowerCase()));
+  const cities = cityOptions(remoteCities).filter(item =>
+    t(item.name).toLowerCase().includes(cityQuery.trim().toLowerCase()),
+  );
 
+  // Handle, birthday and gender aren't in UpdateProfileDto yet: they're kept on
+  // the device once the server has taken the name (and the city, if changed).
   const saveProfile = async () => {
     if (saving) return;
+    const cityChanged = toPhrase(city) !== toPhrase(user.city);
+    const cityId = cityChanged ? cityIdOf(remoteCities, city) : undefined;
+    if (cityChanged && !Number.isInteger(cityId)) {
+      setError({});
+      return;
+    }
     setSaving(true);
-    const cityId = cityIdOf(remoteCities, city);
-    const ok = await handleUpdateProfile(profilePayload({ name, cityId }));
+    setError(null);
+    const result = await handleUpdateProfile(profilePayload({ name, cityId }));
     setSaving(false);
-    if (!ok) return;
-    updateProfile({ name: name.trim(), handle: handle.trim(), birthday, gender, city });
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    updateProfile({
+      name: name.trim(),
+      handle: handle.trim(),
+      birthday,
+      gender,
+      city,
+      ...(cityChanged ? { cityId } : {}),
+    });
     navigation.goBack();
   };
 
@@ -238,19 +294,25 @@ export const EditProfileScreen = ({ navigation }) => {
     setPhotoOpen(false);
     setTimeout(async () => {
       try {
-        const result = await launch({ mediaType: 'photo', selectionLimit: 1, quality: 0.8 });
-        const asset = result.assets?.[0];
+        const picked = await launch({ mediaType: 'photo', selectionLimit: 1, quality: 0.8 });
+        const asset = picked.assets?.[0];
         if (!asset?.uri) return;
-        const ok = await handleUpdateProfileImage({
+        setError(null);
+        const result = await handleUpdateProfileImage({
           uri: asset.uri,
           type: asset.type,
           fileName: asset.fileName,
         });
-        if (ok) {
-          updateProfile({ avatar: { uri: asset.uri } });
+        if (!result.ok) {
+          setError(result.error);
+          return;
         }
-      } catch (error) {
-        console.error('Failed to update profile image:', error);
+        // The server's copy outlives the picker's temporary file; the local
+        // file stands in when the reply doesn't name the new image.
+        const saved = mapCurrentUser(result.data).avatar;
+        updateProfile({ avatar: saved || { uri: asset.uri } });
+      } catch (pickerError) {
+        console.error('Failed to update profile image:', pickerError);
       }
     }, 350);
   };
@@ -260,6 +322,7 @@ export const EditProfileScreen = ({ navigation }) => {
       scroll
       footer={
         <View style={styles.footerBtn}>
+          <SaveError error={error} />
           <PrimaryButton
             label="Պահպանել"
             disabled={!name.trim() || !handle.trim() || saving}
@@ -338,15 +401,15 @@ export const EditProfileScreen = ({ navigation }) => {
         >
           {cities.map(item => (
             <TouchableOpacity
-              key={item}
+              key={item.name}
               style={styles.optionRow}
               onPress={() => {
-                setCity(item);
+                setCity(item.name);
                 setCityOpen(false);
               }}
             >
-              <Text style={styles.optionText}>{t(item)}</Text>
-              {toPhrase(city) === item ? (
+              <Text style={styles.optionText}>{t(item.name)}</Text>
+              {toPhrase(city) === item.name ? (
                 <MIcon name={ICON_NAMES.CHECKMARK} width={normalize(18)} height={normalize(18)} />
               ) : null}
             </TouchableOpacity>
@@ -369,27 +432,50 @@ export const EditProfileScreen = ({ navigation }) => {
 export const CityScreen = ({ navigation }) => {
   const t = useT();
   const user = useProfile();
+  const { handleUpdateProfile } = useContainer();
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState(toPhrase(user.city));
+  const [error, setError] = useState(null);
   const { data: remoteCities } = useGetCitiesQuery();
-  const source = pickCities(remoteCities?.length ? remoteCities.map(nameOf) : CITIES).map(toPhrase);
-  const cities = source.filter(item => t(item).toLowerCase().includes(query.trim().toLowerCase()));
+  const cities = cityOptions(remoteCities).filter(item =>
+    t(item.name).toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const selected = toPhrase(user.city);
+  // The last city the server accepted, to fall back to when a save fails.
+  const confirmed = useRef({ city: user.city, cityId: user.cityId });
+  const latest = useRef(0);
+
+  // The tick moves at once; if the server refuses, it goes back to the last
+  // city the server took. Only the latest tap's reply decides what shows.
+  const choose = async item => {
+    if (item.name === selected) return;
+    if (item.id == null) {
+      setError({});
+      return;
+    }
+    const request = ++latest.current;
+    setError(null);
+    updateProfile({ city: item.name, cityId: item.id });
+    const result = await handleUpdateProfile({ city_id: item.id });
+    if (result.ok) confirmed.current = { city: item.name, cityId: item.id };
+    if (request !== latest.current || result.ok) return;
+    updateProfile(confirmed.current);
+    setError(result.error);
+  };
+
   return (
     <Screen scroll>
       <PageHeader title="Քաղաք" onBack={() => navigation.goBack()} />
       <SearchField value={query} onChangeText={setQuery} />
+      <SaveError error={error} style={styles.errorTextInset} />
       <View style={styles.blockTop}>
         {cities.map(item => (
           <TouchableOpacity
-            key={item}
+            key={item.name}
             style={styles.selectRow}
-            onPress={() => {
-              setSelected(item);
-              updateProfile({ city: item });
-            }}
+            onPress={() => choose(item)}
           >
-            <Text style={styles.selectLabel}>{t(item)}</Text>
-            {selected === item ? (
+            <Text style={styles.selectLabel}>{t(item.name)}</Text>
+            {selected === item.name ? (
               <MIcon name={ICON_NAMES.CHECKMARK} width={normalize(18)} height={normalize(18)} />
             ) : (
               <View style={styles.checkSpacer} />
@@ -428,6 +514,9 @@ export const LanguageScreen = ({ navigation }) => {
 export const EmotionsScreen = ({ navigation }) => {
   const t = useT();
   const user = useProfile();
+  const { handleUpdateProfile } = useContainer();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
   const { data: remoteEmotions } = useGetEmotionsQuery();
   const emotions = remoteEmotions?.length
     ? remoteEmotions.map((item, index) => {
@@ -443,9 +532,13 @@ export const EmotionsScreen = ({ navigation }) => {
     const saved = (user.emotions || []).map(item => item.id);
     return new Set(saved);
   });
+  // The saved choice can hold ids this list doesn't show (picked from another
+  // list at sign-up). They don't count toward the 3 and are never sent.
+  const chosen = emotions.filter(item => selected.has(item.id));
+  const listed = new Set(emotions.map(item => item.id));
   const toggle = id => {
     setSelected(prev => {
-      const next = new Set(prev);
+      const next = new Set([...prev].filter(key => listed.has(key)));
       if (next.has(id)) {
         next.delete(id);
       } else if (next.size < 3) {
@@ -454,15 +547,36 @@ export const EmotionsScreen = ({ navigation }) => {
       return next;
     });
   };
+  // Only the server's emotions have ids it knows; the built-in set shown
+  // while those load can't be saved.
+  const saveEmotions = async () => {
+    if (saving) return;
+    const ids = chosen.map(item => item.id);
+    if (!remoteEmotions?.length || !ids.length || !ids.every(Number.isInteger)) {
+      setError({});
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    const result = await handleUpdateProfile({ emotion_ids: ids });
+    setSaving(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    updateProfile({ emotions: chosen });
+    navigation.goBack();
+  };
   return (
     <Screen
       scroll
       footer={
         <View style={styles.footerBtn}>
+          <SaveError error={error} />
           <PrimaryButton
             label="Պահպանել"
-            disabled={selected.size === 0}
-            onPress={() => navigation.goBack()}
+            disabled={chosen.length === 0 || saving}
+            onPress={saveEmotions}
           />
         </View>
       }
@@ -572,6 +686,7 @@ export const ChangePasswordScreen = ({ navigation }) => {
   const [show, setShow] = useState(false);
   const [done, setDone] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
   const lengthOk = next.length >= 8;
   const caseOk = /[a-z]/.test(next) && /[A-Z]/.test(next);
   const symbolOk = /[0-9]/.test(next) || /[^A-Za-z0-9]/.test(next);
@@ -579,13 +694,16 @@ export const ChangePasswordScreen = ({ navigation }) => {
   const savePassword = async () => {
     if (saving) return;
     setSaving(true);
-    const ok = await handleChangePassword({
+    setError(null);
+    // ChangePasswordDto lists no fields in the spec: these names are a guess.
+    const result = await handleChangePassword({
       current_password: current,
       password: next,
       password_confirmation: repeat,
     });
     setSaving(false);
-    if (ok) setDone(true);
+    if (result.ok) setDone(true);
+    else setError(result.error);
   };
   const eye = (
     <TouchableOpacity onPress={() => setShow(value => !value)}>
@@ -603,6 +721,7 @@ export const ChangePasswordScreen = ({ navigation }) => {
         <Rule ok={lengthOk} label="Առնվազն 8 նիշ" />
         <Rule ok={caseOk} label="Պետք է լինի և փոքրատառ և մեծատառ" />
         <Rule ok={symbolOk} label="Պետք է լինի թիվ կամ հստակ նշան" />
+        <SaveError error={error} style={styles.errorTextTop} />
         <PrimaryButton
           label="Պահպանել"
           disabled={!ready || saving}

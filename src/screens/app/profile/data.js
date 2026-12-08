@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
+import { subscribeAuthenticated } from '../../../services/api/auth/session';
 
 const ani = require('../../../assets/images/home/avatar-ani.png');
 const alex = require('../../../assets/images/notifications/alex.png');
@@ -31,6 +33,7 @@ export const EMPTY_PROFILE = {
   handle: '',
   avatar: null,
   city: '',
+  cityId: null,
   gender: '',
   birthday: '',
   email: '',
@@ -44,6 +47,8 @@ export const EMPTY_PROFILE = {
   heart: '',
   emotions: [],
   memories: [],
+  // The last app language the server accepted as the account's locale.
+  locale: '',
 };
 
 let profile = { ...EMPTY_PROFILE };
@@ -53,17 +58,104 @@ const publish = () => {
   listeners.forEach(listener => listener(profile));
 };
 
+// The profile is kept on the device between launches, so a cold start shows
+// the last known profile before /users/current-user answers, and the fields the
+// server doesn't store (handle, birthday, gender) survive a restart. It uses
+// the `profile` key that sign-out already clears (services/api/auth/token.js).
+const STORAGE_KEY = 'profile';
+const SAVED_FIELDS = [
+  'id',
+  'name',
+  'handle',
+  'avatar',
+  'city',
+  'cityId',
+  'gender',
+  'birthday',
+  'email',
+  'phone',
+  'emotions',
+  'placeId',
+  'locale',
+];
+
+// Only `{ uri }` images are kept: require()d images are numbers that change
+// between builds.
+const savedCopy = source => {
+  const copy = {};
+  SAVED_FIELDS.forEach(key => {
+    const value = source[key];
+    if (value === undefined) return;
+    if (key === 'avatar') {
+      copy.avatar = value?.uri ? { uri: value.uri } : null;
+      return;
+    }
+    copy[key] = value;
+  });
+  return copy;
+};
+
+// Storage writes run one after another, so a clear always lands after the
+// writes queued before it.
+let storage = Promise.resolve();
+const queue = task => {
+  storage = storage.then(task).catch(() => {});
+  return storage;
+};
+
+let signedIn = false;
+
+const save = () => {
+  if (!signedIn) return;
+  const snapshot = JSON.stringify(savedCopy(profile));
+  queue(() => AsyncStorage.setItem(STORAGE_KEY, snapshot));
+};
+
 export const getProfile = () => profile;
 
 export const updateProfile = patch => {
   profile = { ...profile, ...patch };
   publish();
+  save();
 };
 
 export const replaceProfile = next => {
   profile = { ...EMPTY_PROFILE, ...next };
   publish();
+  save();
 };
+
+// For start-up, before the app is marked signed in: the saved profile, if any.
+export const loadSavedProfile = async () => {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const saved = raw ? JSON.parse(raw) : null;
+    if (saved && typeof saved === 'object') {
+      profile = { ...EMPTY_PROFILE, ...savedCopy(saved) };
+      publish();
+    }
+  } catch (error) {
+    // A missing or unreadable copy just means an empty profile until
+    // current-user answers.
+  }
+};
+
+// Settles once every queued storage write is done (tests, sign-out).
+export const profileStorageSettled = () => storage;
+
+// Signing in saves what sign-in or sign-up put in the store; signing out
+// empties it on the device and in memory.
+subscribeAuthenticated(value => {
+  if (value && !signedIn) {
+    signedIn = true;
+    save();
+  } else if (!value && signedIn) {
+    signedIn = false;
+    profile = { ...EMPTY_PROFILE };
+    publish();
+    queue(() => AsyncStorage.removeItem(STORAGE_KEY));
+  }
+});
 
 export const useProfile = () => {
   const [state, setState] = useState(profile);

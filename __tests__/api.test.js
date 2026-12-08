@@ -100,3 +100,70 @@ test('a failed read is normalized and shows no toast', async () => {
   expect(result.error).toMatchObject({ status: 404 });
   expect(show_toast).not.toHaveBeenCalled();
 });
+
+// The profile writes, pinned to the exact bodies: the server rejects a request
+// with any field its DTO doesn't list.
+test('profile saves send only the fields given', async () => {
+  const calls = serve({ '/users/update-profile': {}, '/users/change-password': {} });
+  makeStore();
+
+  await store.dispatch(api.endpoints.updateProfile.initiate({ city_id: 3 }));
+  await store.dispatch(api.endpoints.updateProfile.initiate({ emotion_ids: [1, 4] }));
+  await store.dispatch(api.endpoints.updateProfile.initiate({ locale: 'en' }));
+  await store.dispatch(
+    api.endpoints.changePassword.initiate({
+      current_password: 'Old12345',
+      password: 'New12345',
+      password_confirmation: 'New12345',
+    }),
+  );
+
+  expect(calls.map(call => [call.method, call.url, JSON.parse(call.data)])).toEqual([
+    ['post', '/users/update-profile', { city_id: 3 }],
+    ['post', '/users/update-profile', { emotion_ids: [1, 4] }],
+    ['post', '/users/update-profile', { locale: 'en' }],
+    [
+      'post',
+      '/users/change-password',
+      { current_password: 'Old12345', password: 'New12345', password_confirmation: 'New12345' },
+    ],
+  ]);
+  expect(show_toast).not.toHaveBeenCalled();
+});
+
+test('the profile image goes up as multipart form data', async () => {
+  const realFormData = global.FormData;
+  global.FormData = jest.requireActual('react-native/Libraries/Network/FormData').default;
+  try {
+    const calls = serve({ '/users/update-profile-image': { image: 'uploads/a.jpg' } });
+    makeStore();
+
+    const result = await store.dispatch(
+      api.endpoints.updateProfileImage.initiate({ uri: 'file:///tmp/a.jpg', type: 'image/png' }),
+    );
+
+    expect(result.data).toEqual({ image: 'uploads/a.jpg' });
+    expect(calls[0].method).toBe('post');
+    expect(String(calls[0].headers['Content-Type'])).toMatch(/multipart\/form-data/);
+    expect(calls[0].data.getParts()).toEqual([
+      expect.objectContaining({
+        fieldName: 'image',
+        uri: 'file:///tmp/a.jpg',
+        type: 'image/png',
+        name: 'profile.jpg',
+      }),
+    ]);
+  } finally {
+    global.FormData = realFormData;
+  }
+});
+
+test('a failed save comes back normalized, with no toast', async () => {
+  serve({ '/users/update-profile': 400 });
+  makeStore();
+
+  const result = await store.dispatch(api.endpoints.updateProfile.initiate({ city_id: 3 }));
+
+  expect(result.error).toMatchObject({ status: 400 });
+  expect(show_toast).not.toHaveBeenCalled();
+});

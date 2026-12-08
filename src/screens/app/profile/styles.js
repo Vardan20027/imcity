@@ -946,6 +946,22 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: '#7B7B7B',
   },
+  errorText: {
+    marginBottom: normalize(10),
+    fontFamily: Fonts.arm.regular,
+    fontSize: normalize(13),
+    lineHeight: normalize(18),
+    color: '#F4466E',
+    textAlign: 'center',
+  },
+  errorTextInset: {
+    marginTop: normalize(12),
+    marginBottom: 0,
+  },
+  errorTextTop: {
+    marginTop: normalize(16),
+    marginBottom: 0,
+  },
   hint: {
     marginTop: normalize(8),
     fontFamily: Fonts.arm.regular,

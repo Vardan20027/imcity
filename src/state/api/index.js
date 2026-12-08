@@ -110,6 +110,40 @@ export const api = createApi({
       providesTags: (result, error, id) => byId('Gallery', `event-${id}`),
     }),
 
+    // The signed-in user's own writes. None refetches current-user: the server
+    // keeps only some profile fields, and a fresh reply would overwrite the
+    // ones the app keeps on the device (handle, birthday, gender).
+    //
+    // Only UpdateProfileDto fields: first_name, last_name, fcm_token, locale
+    // (en|hy|ru), phone_number, latitude, longitude, city_id, emotion_ids. The
+    // server rejects the whole request on any other field.
+    updateProfile: build.mutation({
+      query: body => ({ url: '/users/update-profile', method: 'post', data: body }),
+    }),
+    // `image` is a picked asset: { uri, type, fileName }.
+    updateProfileImage: build.mutation({
+      query: image => {
+        const data = new FormData();
+        data.append('image', {
+          uri: image.uri,
+          type: image.type || 'image/jpeg',
+          name: image.fileName || 'profile.jpg',
+        });
+        return {
+          url: '/users/update-profile-image',
+          method: 'post',
+          data,
+          headers: { 'Content-Type': 'multipart/form-data' },
+          transformRequest: body => body,
+        };
+      },
+    }),
+    // The spec lists no fields for ChangePasswordDto: the body is a guess,
+    // and a 400 reply names the fields the server wants.
+    changePassword: build.mutation({
+      query: body => ({ url: '/users/change-password', method: 'post', data: body }),
+    }),
+
     // { [emotionId]: count } for a place or an event.
     getEmotionCounts: build.query({
       query: ({ entityId, entityType }) => `/reviews/${entityId}/${entityType}/emotion-counts`,
@@ -135,6 +169,9 @@ export const {
   useGetEventQuery,
   useGetEventGalleryQuery,
   useGetEmotionCountsQuery,
+  useUpdateProfileMutation,
+  useUpdateProfileImageMutation,
+  useChangePasswordMutation,
 } = api;
 
 // For code that changes data through the older thunks (business/api.js,

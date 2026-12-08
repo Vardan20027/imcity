@@ -61,8 +61,10 @@ const GENDER_LABEL = {
   other: 'Չնշել',
 };
 
+// An empty or missing list gives undefined, so merging the reply keeps the
+// emotions chosen on the device instead of wiping them.
 const mapEmotions = list => {
-  if (!Array.isArray(list)) return undefined;
+  if (!Array.isArray(list) || !list.length) return undefined;
   return list.map((item, index) => {
     const title = nameOf(item);
     const style = EMOTIONS.find(emotion => emotion.id === item?.id || emotion.title === title)
@@ -86,11 +88,13 @@ export const mapCurrentUser = payload => {
   const avatar = user.avatar || user.image || user.profile_image;
   const emotions = mapEmotions(user.emotions);
   return filled({
+    id: user.id,
     name: [first, last].filter(Boolean).join(' '),
     handle: handle ? (String(handle).startsWith('@') ? handle : `@${handle}`) : '',
     email: user.email,
     phone: user.phone || user.phone_number,
     city,
+    cityId: user.city_id ?? user.city?.id,
     gender: GENDER_LABEL[user.gender] || (typeof user.gender === 'string' ? user.gender : ''),
     birthday: formatBirthday(user.birthday || user.birthdate || user.birth_date || user.date_of_birth),
     avatar: typeof avatar === 'string' ? remoteImage(avatar) : null,
@@ -103,7 +107,7 @@ export const mapCurrentUser = payload => {
     leaf: user.leaf,
     heart: user.heart,
     emotions,
-    memories: Array.isArray(user.memories) ? user.memories : undefined,
+    memories: Array.isArray(user.memories) && user.memories.length ? user.memories : undefined,
   });
 };
 

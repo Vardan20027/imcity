@@ -1,23 +1,29 @@
-import dispatch from '../../../utils/dispatch/dispatch';
-import { changePassword } from '../../../state/user/operations/changePassword';
-import { updateUserProfile } from '../../../state/user/operations/updateProfile';
-import { updateUserProfileImage } from '../../../state/user/operations/updateProfileImage';
+import {
+  useChangePasswordMutation,
+  useUpdateProfileImageMutation,
+  useUpdateProfileMutation,
+} from '../../../state/api';
+import { normalizeError } from '../../../state/api/errors';
 
-const run = async (action, payload) => {
+// Every call resolves to { ok, data, error } and never throws. `error` is the
+// normalized { status, message, fields }; the requests are silent, so the
+// screen that made the call is the only place an error shows.
+const settle = async request => {
   try {
-    const response = await dispatch(action(payload)).unwrap();
-    console.log('Success payload:', response);
-    return true;
+    return { ok: true, data: await request.unwrap(), error: null };
   } catch (error) {
-    console.error(error);
-    return false;
+    return { ok: false, data: undefined, error: normalizeError(error) };
   }
 };
 
 function useContainer() {
-  const handleChangePassword = payload => run(changePassword, payload);
-  const handleUpdateProfile = payload => run(updateUserProfile, payload);
-  const handleUpdateProfileImage = payload => run(updateUserProfileImage, payload);
+  const [changePassword] = useChangePasswordMutation();
+  const [saveProfile] = useUpdateProfileMutation();
+  const [saveProfileImage] = useUpdateProfileImageMutation();
+
+  const handleChangePassword = payload => settle(changePassword(payload));
+  const handleUpdateProfile = payload => settle(saveProfile(payload));
+  const handleUpdateProfileImage = image => settle(saveProfileImage(image));
 
   return { handleChangePassword, handleUpdateProfile, handleUpdateProfileImage };
 }

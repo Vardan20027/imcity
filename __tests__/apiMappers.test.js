@@ -142,3 +142,25 @@ describe('/mobile', () => {
     expect(mobileGate(undefined, { platform: 'ios', version: '1.0' })).toBeNull();
   });
 });
+
+describe('mapCurrentUser', () => {
+  const { mapCurrentUser } = require('../src/state/reads/shape');
+
+  test('keeps the id and the city id', () => {
+    expect(mapCurrentUser({ id: 4, first_name: 'Ani', city: { id: 2, name: 'Գյումրի' } })).toMatchObject({
+      id: 4,
+      name: 'Ani',
+      city: 'Գյումրի',
+      cityId: 2,
+    });
+    expect(mapCurrentUser({ id: 4, city_id: 3 }).cityId).toBe(3);
+  });
+
+  test('a reply with no emotions leaves the ones on the device alone', () => {
+    expect(mapCurrentUser({ id: 4, emotions: [] })).not.toHaveProperty('emotions');
+    expect(mapCurrentUser({ id: 4 })).not.toHaveProperty('emotions');
+    expect(mapCurrentUser({ id: 4, emotions: [{ id: 7, name: 'Joy' }] }).emotions).toEqual([
+      expect.objectContaining({ id: 7, title: 'Joy' }),
+    ]);
+  });
+});

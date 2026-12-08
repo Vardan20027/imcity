@@ -6,6 +6,7 @@ import { clearAuthToken, clearRefreshToken, setAuthenticated } from '../../../se
 import { mapCurrentUser } from '../../../state/reads/shape';
 import { replaceProfile } from '../../app/profile/data';
 import { setRegistration } from '../draft';
+import { signUpPayload } from './signUpPayload';
 import {
   emailError,
   filledErrors,
@@ -125,7 +126,7 @@ function useContainer() {
       gender: '',
     });
     const response = await dispatch(
-      userSignUp({ email, password, first_name, last_name }),
+      userSignUp(signUpPayload({ email, password, firstName: first_name, lastName: last_name })),
     ).unwrap();
     if (emailVerified(response)) {
       openApp(response, email);

@@ -17,7 +17,10 @@ export const text = source => {
   return PHRASES[value]?.[lang] || value;
 };
 
+// The app language ('hy' | 'en' | 'ru'); re-renders when it changes.
+export const useLanguage = () => useSyncExternalStore(subscribe, currentLanguage, currentLanguage);
+
 export const useT = () => {
-  useSyncExternalStore(subscribe, currentLanguage, currentLanguage);
+  useLanguage();
   return text;
 };

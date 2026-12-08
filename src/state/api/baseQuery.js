@@ -5,15 +5,16 @@ import { normalizeError } from './errors';
 // still gets the token, Accept-Language, the device id and the 403 token
 // refresh from the HttpClient interceptors.
 //
-// Reads are `silent`: the screen shows its own error state, so HttpClient
-// skips its global error toast. Pass `silent: false` to keep the toast.
+// Requests are `silent`: the screen shows its own error state, so HttpClient
+// skips its global error toast. Pass `silent: false` to keep the toast. Other
+// axios options (transformRequest for uploads) pass straight through.
 export const axiosBaseQuery =
   (client = HttpClient) =>
   async args => {
-    const { url, method = 'get', params, data, headers, silent = true } =
+    const { url, method = 'get', silent = true, ...config } =
       typeof args === 'string' ? { url: args } : args;
     try {
-      const response = await client.request({ url, method, params, data, headers, silent });
+      const response = await client.request({ ...config, url, method, silent });
       return { data: response.data };
     } catch (error) {
       return { error: normalizeError(error) };

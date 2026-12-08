@@ -5,6 +5,7 @@ import AuthNavigator from './AuthNavigator';
 import AppNavigator from './AppNavigator';
 import { getAuthToken, setAuthenticated, subscribeAuthenticated } from '../services/api/auth';
 import { loadLanguage } from '../services/language';
+import { loadSavedProfile } from '../screens/app/profile/data';
 import { GateScreen, SessionSync, useMobileGate } from './SessionGate';
 
 const Stack = createNativeStackNavigator();
@@ -17,7 +18,14 @@ const RootNavigator = () => {
   useEffect(() => {
     let active = true;
 
-    Promise.all([getAuthToken(), loadLanguage()])
+    // With a stored token, the saved profile is loaded before the app opens,
+    // so current-user's reply always lands on top of it, never under it.
+    const savedSession = getAuthToken().then(async token => {
+      if (token) await loadSavedProfile();
+      return token;
+    });
+
+    Promise.all([savedSession, loadLanguage()])
       .then(([token]) => {
         if (active && token) setAuthenticated(true);
       })
