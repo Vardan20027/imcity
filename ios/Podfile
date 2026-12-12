@@ -23,6 +23,12 @@ target 'imcity' do
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
+  # GoogleSignIn (Google sign-in) depends on the Swift pod AppCheckCore, which
+  # imports these two as modules; without module maps pod install refuses.
+  pod 'GoogleUtilities/Environment', :modular_headers => true
+  pod 'GoogleUtilities/UserDefaults', :modular_headers => true
+  pod 'RecaptchaInterop', :modular_headers => true
+
   post_install do |installer|
     react_native_post_install(
       installer,

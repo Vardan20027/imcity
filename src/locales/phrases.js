@@ -18,6 +18,10 @@ export const PHRASES = {
   'Մուտք գործել': { en: 'Log in', ru: 'Войти' },
   'Կամ': { en: 'Or', ru: 'Или' },
   'Մուտք գործել Google-ով': { en: 'Continue with Google', ru: 'Войти через Google' },
+  'Չհաջողվեց մուտք գործել Google-ով': {
+    en: "Couldn't sign in with Google",
+    ru: 'Не удалось войти через Google',
+  },
   'Այս էլ. հասցեն դեռ գրանցված չէ': {
     en: 'This email is not registered yet',
     ru: 'Этот адрес ещё не зарегистрирован',

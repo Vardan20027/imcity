@@ -7,6 +7,8 @@ import { mapCurrentUser } from '../../../state/reads/shape';
 import { replaceProfile } from '../../app/profile/data';
 import { setRegistration } from '../draft';
 import { signUpPayload } from './signUpPayload';
+import { signInWithGoogle } from '../../../state/user/operations/googleSignIn';
+import { signInToGoogle, signOutOfGoogle } from '../../../services/firebase/googleAccount';
 import {
   emailError,
   filledErrors,
@@ -91,6 +93,8 @@ const isWrongPassword = error => {
     /incorrect password|wrong password|password is incorrect|գաղտնաբառը սխալ|կամ գաղտնաբառ/.test(blob)
   );
 };
+
+const GOOGLE_FAILED = 'Չհաջողվեց մուտք գործել Google-ով';
 
 const clearSessionTokens = () =>
   Promise.all([clearAuthToken().catch(() => {}), clearRefreshToken().catch(() => {})]);
@@ -197,7 +201,31 @@ function useContainer() {
       };
     });
 
-  return { handleLoginAction, handleSignUp };
+  // Google account (via Firebase) → /users/google-sign-in → the app's session.
+  // Resolves to { ok }, { cancelled } when the sheet was closed, or { message }.
+  const handleGoogleSignIn = async () => {
+    let account;
+    try {
+      account = await signInToGoogle();
+    } catch (error) {
+      if (__DEV__) console.warn('Google sign-in failed:', error?.code || error?.message);
+      return { message: GOOGLE_FAILED };
+    }
+    if (!account) return { cancelled: true };
+    try {
+      const response = await signInWithGoogle(account);
+      if (!response?.access_token) throw new Error('The reply has no session');
+      openApp(response, account.email);
+      return { ok: true };
+    } catch (error) {
+      await signOutOfGoogle();
+      // A 400 means the server refused the token: nothing the user can act on.
+      const message = errorStatus(error) === 400 ? '' : errorText(error);
+      return { message: message || GOOGLE_FAILED };
+    }
+  };
+
+  return { handleLoginAction, handleSignUp, handleGoogleSignIn };
 }
 
 export { useContainer };

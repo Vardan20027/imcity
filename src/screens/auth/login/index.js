@@ -22,7 +22,8 @@ const Divider = () => {
 
 const LoginScreen = ({ navigation }) => {
   const t = useT();
-  const { handleLoginAction, handleSignUp } = useContainer();
+  const { handleLoginAction, handleSignUp, handleGoogleSignIn } = useContainer();
+  const [googleError, setGoogleError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
@@ -81,6 +82,15 @@ const LoginScreen = ({ navigation }) => {
     }
     setPasswordError(result.message);
     setEmailError('');
+  };
+
+  const onGoogle = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setGoogleError('');
+    const result = await handleGoogleSignIn();
+    setSubmitting(false);
+    if (result?.message) setGoogleError(result.message);
   };
 
   const openSignUp = () => {
@@ -280,10 +290,21 @@ const LoginScreen = ({ navigation }) => {
           )}
         </View>
         <Divider />
-        <TouchableOpacity style={styles.googleButton} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={styles.googleButton}
+          activeOpacity={0.8}
+          onPress={onGoogle}
+          disabled={submitting}
+          accessibilityRole="button"
+        >
           <MIcon name="googleIcon" />
           <Text style={styles.googleLabel}>{t('Մուտք գործել Google-ով')}</Text>
         </TouchableOpacity>
+        {googleError ? (
+          <Text style={[styles.errorText, styles.googleError]} accessibilityRole="alert">
+            {t(googleError)}
+          </Text>
+        ) : null}
       </View>
     </AuthLayout>
   );

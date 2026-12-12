@@ -17,6 +17,10 @@ const styles = StyleSheet.create({
       color: COLORS.pink,
       marginBottom: normalize(6),
     },
+    googleError: {
+      marginTop: normalize(10),
+      textAlign: 'center',
+    },
     input: {
       borderWidth: 1,
       borderColor: COLORS.border,

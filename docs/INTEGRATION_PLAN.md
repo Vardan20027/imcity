@@ -183,7 +183,7 @@ Every phase is checked with the mock fallback **off**.
 
 **Phase 1: session and profile.** Cold start; the profile header from `current-user`; language as `locale`; avatar; change password once its fields are known.
 
-**Phase 1 status** (not committed yet):
+**Phase 1 status** (committed in `e131882`):
 - **Done:**
   - **Cold start.** The profile store is saved on the device while signed in (`profile/data.js`) and read back before the app opens, so the header shows straight away and `current-user` then refreshes it. Signing out clears it. Only the listed fields are kept, and only `{ uri }` avatars.
   - **`current-user` merge.** It now keeps the user's `id` and city id. An empty or missing emotion list no longer wipes the emotions chosen on the device.
@@ -218,6 +218,18 @@ Every phase is checked with the mock fallback **off**.
   - "Delete photo", which has no endpoint;
   - notification toggles, two-step verification, and changing email or phone.
 - **Server messages** come in whatever language the server writes them, sometimes English, whatever the app language.
+
+**Google sign-in through Firebase:**
+- **Flow:** the login screen's Google button opens Google's sheet (`@react-native-google-signin/google-signin`). Firebase (`firebase/auth`, the JS SDK) turns the Google ID token into a Firebase ID token. `POST /users/google-sign-in { token }` then gives the app's usual session.
+- **Token:** the spec doesn't say which token the server checks. The app sends the Firebase ID token, then the Google ID token, then Google's OAuth access token, moving on only when the server answers 400. In dev the log names the token that was accepted.
+- **Config:** the values from `GoogleService-Info.plist` and `google-services.json` are in `src/services/firebase/config.js`. The files themselves aren't added to the native projects: no native Firebase SDK is used. React Native Firebase 27 would need dynamic frameworks and SPM for the whole iOS app.
+- **iOS:** the reversed iOS client id is a URL scheme in `Info.plist`. The Podfile turns on modular headers for `GoogleUtilities` and `RecaptchaInterop`, which GoogleSignIn 10's `AppCheckCore` needs.
+- **Firebase keeps no session** (in-memory persistence). Signing out of the app also signs out of Google and Firebase.
+- **Checked:** Jest covers the token order and fallback, and the Google/Firebase step with both SDKs mocked. Both Firebase API keys work from JS, and Google is enabled as a provider in the project.
+- **Checked in the iOS simulator:** the Google button opens Google's sign-in page ("to continue to imcity"), so Google accepts the iOS client and URL scheme. Closing the page or cancelling the system prompt returns to the login screen with no error.
+- **First real sign-in (iOS simulator):** Google and Firebase both gave a token, and `/users/google-sign-in` answered 400 to the Firebase ID token and to the Google ID token. Google's OAuth access token is now tried third, and the dev log shows each token's `iss`/`aud`/`azp` and the server's reply. Which token the server takes is still open.
+- **Not checked:** a real Google sign-in, which needs a Google account and creates an account on the backend. Which token the server takes is also unconfirmed. Android was not built.
+- **Android release builds** need the release key's SHA-1 added in Firebase. Only the debug key is registered.
 
 **Phase 2: browsing.** Categories and sub-categories; paged place lists; the place page (detail, gallery, Events tab, List tab); event details; the home feed; emotion counts.
 - Needs data on the server (section 5).
