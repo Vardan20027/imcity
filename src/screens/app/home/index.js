@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -17,14 +17,25 @@ import MIcon from '../../../components/svgs';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { EMOTIONS } from '../../../constants/emotions/data';
 import { ROUT_NAMES } from '../../../constants/rout';
-import { useGetCitiesQuery } from '../../../state/api';
+import {
+  searchParam,
+  useGetCitiesQuery,
+  useGetEmotionCountsQuery,
+  useGetEventsInfiniteQuery,
+  useGetPlacesInfiniteQuery,
+} from '../../../state/api';
+import { USE_MOCKS } from '../../../state/api/mocks';
+import { useDebounced, usePagedList } from '../../../state/api/paging';
+import { composeFeed, filterFeed, nextList } from '../../../state/api/feed';
 import { nameOf } from '../../../state/reads/shape';
+import LoadState, { loadProps } from '../../../components/loadState';
 import { toPhrase } from '../../../locales/catalog';
 import { CITY_NAMES, pickCities } from '../../../constants/cities';
 import styles from './styles';
 import { useProfile } from '../profile/data';
-import { useT } from '../../../locales/useT';
+import { useLanguage, useT } from '../../../locales/useT';
 import { toggleFavorite, useFavorites } from '../favorites/store';
+import { useFollow, useGoing } from '../../../state/api/useActions';
 import {
   FavoriteIcon,
   FireIcon,
@@ -378,6 +389,9 @@ const Categories = memo(({ selectedIds, onToggle }) => (
     showsHorizontalScrollIndicator={false}
     keyboardShouldPersistTaps="handled"
     directionalLockEnabled
+    // Its content's height only: a ScrollView grows by default, and with a
+    // short feed (empty, or few results) it took half the free space.
+    style={styles.chips}
     contentContainerStyle={styles.chipsContent}
   >
     {CHIPS.map(chip => (
@@ -423,24 +437,40 @@ const Reactions = ({ reactors }) => (
   </View>
 );
 
+// A server card's entity for the follow toggle; sample cards have none.
+const entityOf = item =>
+  item.apiId == null ? {} : { type: item.type === 'event' ? 'event' : 'place', id: item.apiId };
+
 export function MediaOverlays({ item, showPills }) {
   const t = useT();
   const favorites = useFavorites();
-  const liked = favorites.some(row => row.id === item.id);
+  const entity = entityOf(item);
+  // Server cards follow on the server; sample cards keep the device list.
+  const follow = useFollow(entity.type, entity.id ?? null);
+  const liked = entity.id != null ? follow.on : favorites.some(row => row.id === item.id);
+  const onHeart = entity.id != null ? follow.toggle : () => toggleFavorite(item);
   const [playing, setPlaying] = useState(false);
 
   return (
     <>
-      {showPills ? (
+      {showPills && (item.date || item.countdown) ? (
         <View style={styles.pillsRow}>
-          <View style={styles.pill}>
-            <Text style={styles.pillText}>{t(item.date)}</Text>
-            <View style={styles.pillDivider} />
-            <Text style={styles.pillText}>{item.time}</Text>
-          </View>
-          <View style={styles.pill}>
-            <Text style={styles.pillText}>{t(item.countdown)}</Text>
-          </View>
+          {item.date ? (
+            <View style={styles.pill}>
+              <Text style={styles.pillText}>{t(item.date)}</Text>
+              {item.time ? (
+                <>
+                  <View style={styles.pillDivider} />
+                  <Text style={styles.pillText}>{item.time}</Text>
+                </>
+              ) : null}
+            </View>
+          ) : null}
+          {item.countdown ? (
+            <View style={styles.pill}>
+              <Text style={styles.pillText}>{t(item.countdown)}</Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -448,7 +478,9 @@ export function MediaOverlays({ item, showPills }) {
         style={[styles.likeBtn, LIKE_POS[item.type]]}
         activeOpacity={0.8}
         delayPressIn={0}
-        onPress={() => toggleFavorite(item)}
+        onPress={onHeart}
+        accessibilityRole="button"
+        accessibilityState={{ selected: liked }}
       >
         {liked ? <HeartFillIcon /> : <FavoriteIcon />}
       </TouchableOpacity>
@@ -472,21 +504,29 @@ export function MediaOverlays({ item, showPills }) {
         <VolumeIcon />
       </TouchableOpacity>
 
-      <View style={REACTIONS_BOX[item.type]} pointerEvents="none">
-        <Reactions reactors={item.reactors} />
-      </View>
+      {item.reactors?.length ? (
+        <View style={REACTIONS_BOX[item.type]} pointerEvents="none">
+          <Reactions reactors={item.reactors} />
+        </View>
+      ) : null}
     </>
   );
 }
 
-const CountChip = ({ variant, label, count }) => {
+const CountChip = ({ variant, label, count, onPress, active }) => {
   const t = useT();
   const isJoin = variant === 'join';
+  const Box = onPress ? TouchableOpacity : View;
   return (
-    <View
+    <Box
+      onPress={onPress}
+      activeOpacity={0.8}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={onPress ? { selected: Boolean(active) } : undefined}
       style={[
         styles.countChip,
         isJoin ? styles.countChipJoin : styles.countChipEmotion,
+        active && styles.countChipActive,
       ]}
     >
       <View style={styles.countChipInner}>
@@ -515,7 +555,7 @@ const CountChip = ({ variant, label, count }) => {
           {count}
         </Text>
       </View>
-    </View>
+    </Box>
   );
 };
 
@@ -527,8 +567,24 @@ const sharePost = item => {
   }).catch(() => {});
 };
 
+// A server place's emotion total for its card (all emotions together).
+// Events show the number going instead.
+const useCardCount = item => {
+  const skip = !item.apiId || item.type === 'event';
+  const { data } = useGetEmotionCountsQuery(
+    { entityId: item.apiId, entityType: 'place' },
+    { skip },
+  );
+  if (!item.apiId || item.type === 'event') return item.count;
+  if (!data) return '';
+  return String(Object.values(data).reduce((sum, value) => sum + value, 0));
+};
+
 const ActionsRow = ({ item }) => {
   const isEvent = item.type === 'event';
+  const count = useCardCount(item);
+  // Joining a server event; sample cards have no id and skip it.
+  const going = useGoing(isEvent ? item.apiId ?? null : null);
   const share = () => sharePost(item);
   return (
     <View style={styles.actionsRow}>
@@ -572,7 +628,9 @@ const ActionsRow = ({ item }) => {
         <CountChip
           variant={isEvent ? 'join' : 'emotion'}
           label={item.actionLabel}
-          count={item.count}
+          count={count}
+          onPress={isEvent && item.apiId != null ? going.toggle : undefined}
+          active={going.on}
         />
       </View>
     </View>
@@ -584,6 +642,18 @@ const PostCard = memo(({ item }) => {
   const navigation = useNavigation();
   const [open, setOpen] = useState(false);
   const openPoster = () => {
+    if (item.apiId) {
+      if (item.type === 'event') {
+        navigation.navigate(ROUT_NAMES.EVENT, { id: item.apiId });
+      } else {
+        navigation.navigate(ROUT_NAMES.BUSINESS, {
+          id: item.apiId,
+          name: item.author,
+          initialTab: 'gallery',
+        });
+      }
+      return;
+    }
     if (item.type === 'event') {
       navigation.navigate(ROUT_NAMES.EVENT, { post: item });
       return;
@@ -612,7 +682,11 @@ const PostCard = memo(({ item }) => {
             delayPressIn={0}
             onPress={openPoster}
           >
-            <Image source={item.logo} style={styles.authorAvatar} />
+            {item.logo ? (
+              <Image source={item.logo} style={styles.authorAvatar} />
+            ) : (
+              <View style={styles.authorAvatar} />
+            )}
           </TouchableOpacity>
         )}
         <Text style={styles.authorName}>{t(item.author)}</Text>
@@ -630,12 +704,14 @@ const PostCard = memo(({ item }) => {
     </View>
 
     <TouchableOpacity activeOpacity={0.9} onPress={openPoster} style={styles.media}>
-      <Image
-        source={item.media}
-        style={styles.mediaFill}
-        resizeMode="cover"
-        fadeDuration={0}
-      />
+      {item.media ? (
+        <Image
+          source={item.media}
+          style={styles.mediaFill}
+          resizeMode="cover"
+          fadeDuration={0}
+        />
+      ) : null}
       <MediaOverlays item={item} showPills={item.type === 'event'} />
     </TouchableOpacity>
 
@@ -708,22 +784,48 @@ const HomeScreen = ({ navigation }) => {
   }, [user.emotions]);
   const { data: remoteCities } = useGetCitiesQuery();
   const cityNames = pickCities(remoteCities?.length ? remoteCities.map(nameOf) : CITY_NAMES).map(toPhrase);
+  const lang = useLanguage();
+  // The feed is the server's events, then its places (there is no feed
+  // endpoint). A search goes to the server for places only: /events rejects
+  // `search`. The city switcher can't filter (`city_id` is rejected), and
+  // the emotion chips filter only what has loaded (see state/api/feed.js).
+  const search = searchParam(useDebounced(query));
+  const events = usePagedList(useGetEventsInfiniteQuery, {}, { skip: USE_MOCKS || Boolean(search) });
+  const places = usePagedList(useGetPlacesInfiniteQuery, { search }, { skip: USE_MOCKS });
+  const loadMore = () =>
+    nextList({ search, events }) === 'events' ? events.loadMore() : places.loadMore();
+  const remoteFeed = useMemo(
+    () => composeFeed({ search, events, places, lang }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [events.items, events.hasNextPage, events.isLoading, events.isError, places.items, search, lang],
+  );
   const needle = query.trim().toLowerCase();
-  const feed = FEED.filter(item => {
-    const matchesEmotion =
-      !selectedIds.size || (item.emotions || []).some(id => selectedIds.has(id));
-    if (!matchesEmotion) {
-      return false;
-    }
-    if (!needle) {
-      return true;
-    }
-    return [item.author, item.description, item.location, item.memoryAuthor]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(needle);
+  const feed = filterFeed(USE_MOCKS ? FEED : remoteFeed, {
+    emotionIds: selectedIds,
+    needle: USE_MOCKS ? needle : '',
   });
+  // An error or the first load shows in place of the feed; an empty answer
+  // says there's nothing yet, or no results once something was searched.
+  const state = USE_MOCKS
+    ? {}
+    : {
+        loading: loadProps(places).loading || (!search && loadProps(events).loading),
+        error: loadProps(places).error || (!search && loadProps(events).error),
+        onRetry: () => {
+          places.refetch();
+          if (!search) events.refetch();
+        },
+      };
+  // The chips can filter out every loaded card while more pages exist; the
+  // empty list would never reach its end, so ask for the next page here.
+  const filteredOut = !USE_MOCKS && remoteFeed.length > 0 && feed.length === 0;
+  const morePages = Boolean(events.hasNextPage || places.hasNextPage);
+  const fetching = events.isFetching || places.isFetching;
+  useEffect(() => {
+    if (filteredOut && morePages && !fetching) loadMore();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredOut, morePages, fetching]);
+  const emptyTitle = search || (USE_MOCKS && needle) || remoteFeed.length ? 'Արդյունք չկա' : 'Առայժմ տվյալներ չկան';
 
   const toggleEmotion = useCallback(id => {
     setSelectedIds(prev => {
@@ -765,7 +867,9 @@ const HomeScreen = ({ navigation }) => {
       <Categories selectedIds={selectedIds} onToggle={toggleEmotion} />
       <FlatList
         data={feed}
-        ListEmptyComponent={<Text style={styles.more}>{t('Արդյունք չկա')}</Text>}
+        ListEmptyComponent={<LoadState {...state} emptyTitle={emptyTitle} style={styles.feedState} />}
+        onEndReached={USE_MOCKS ? undefined : loadMore}
+        onEndReachedThreshold={1.5}
         keyExtractor={p => p.id}
         renderItem={renderPost}
         ItemSeparatorComponent={PostSeparator}

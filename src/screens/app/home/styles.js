@@ -10,6 +10,9 @@ const styles = StyleSheet.create({
     feedContent: {
       paddingBottom: normalize(24),
     },
+    feedState: {
+      marginTop: normalize(48),
+    },
     postSeparator: {
       height: normalize(24),
     },
@@ -87,6 +90,9 @@ const styles = StyleSheet.create({
       color: COLORS.black[50],
     },
 
+    chips: {
+      flexGrow: 0,
+    },
     chipsContent: {
       paddingHorizontal: normalize(16),
       paddingTop: normalize(16),
@@ -293,6 +299,12 @@ const styles = StyleSheet.create({
       borderWidth: 1,
       borderColor: '#171717',
       borderRadius: normalize(20),
+    },
+    // Joined: the app's orange, as on the selected language card. Not in
+    // the Figma file, which shows only the idle chip.
+    countChipActive: {
+      borderColor: '#FF8700',
+      backgroundColor: '#FFF1E0',
     },
     countChipJoin: {
       paddingHorizontal: normalize(8),

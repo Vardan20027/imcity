@@ -13,6 +13,7 @@ import {
   toPage,
 } from './mappers';
 import { asList } from '../reads/shape';
+import { followBody, followRows, reviewForm } from './actions';
 
 // Drops empty filters so they don't reach the server: it rejects the whole
 // request on any query field it doesn't declare.
@@ -21,22 +22,39 @@ const cleanParams = params =>
     Object.entries(params || {}).filter(([, value]) => value != null && value !== ''),
   );
 
-// Paged lists: /places and /events take ?page&limit (limit at most 100).
-// Filters the server accepts (docs/INTEGRATION_PLAN.md §2):
-//   places: search, category_id, sub_category_id, is_featured
-//   events: place_id, category_id, event_category_id, is_featured
-const pagedList = (build, url, type) =>
+// The server answers 400 to a `search` shorter than 3 characters, so a
+// shorter one is left out and the list stays unfiltered.
+export const MIN_SEARCH = 3;
+export const searchParam = value => {
+  const text = String(value ?? '').trim();
+  return text.length >= MIN_SEARCH ? text : undefined;
+};
+
+// Paged lists take ?page&limit (limit at most 100). Filters the server
+// accepts (docs/INTEGRATION_PLAN.md §2):
+//   /places: search (3+ characters), category_id, sub_category_id, is_featured
+//   /events: place_id, category_id, event_category_id, is_featured
+//   /places/{id}/items: section_id
+// `url` is a path, or a function of the argument for nested lists; `own`
+// names the argument keys that go into the path rather than the query.
+// `tags` is a tag type, or providesTags' usual function.
+const pagedList = (build, url, tags, own = []) =>
   build.infiniteQuery({
     infiniteQueryOptions: {
       initialPageParam: 1,
       getNextPageParam: lastPage => nextPageParam(lastPage),
     },
-    query: ({ queryArg, pageParam }) => ({
-      url,
-      params: { ...cleanParams(queryArg), page: pageParam, limit: PAGE_SIZE },
-    }),
+    query: ({ queryArg, pageParam }) => {
+      const filters = { ...(queryArg || {}) };
+      own.forEach(key => delete filters[key]);
+      if ('search' in filters) filters.search = searchParam(filters.search);
+      return {
+        url: typeof url === 'function' ? url(queryArg) : url,
+        params: { ...cleanParams(filters), page: pageParam, limit: PAGE_SIZE },
+      };
+    },
     transformResponse: toPage,
-    providesTags: [type],
+    providesTags: typeof tags === 'function' ? tags : [tags],
   });
 
 const byId = (type, id) => [{ type, id }];
@@ -44,7 +62,22 @@ const byId = (type, id) => [{ type, id }];
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: axiosBaseQuery(),
-  tagTypes: ['User', 'City', 'Emotion', 'Category', 'Place', 'Gallery', 'Event', 'EmotionCount', 'Mobile'],
+  tagTypes: [
+    'User',
+    'City',
+    'Emotion',
+    'Category',
+    'Place',
+    'PlaceItem',
+    'Gallery',
+    'Event',
+    'EmotionCount',
+    'Mobile',
+    'Going',
+    'Follow',
+    'Invitation',
+    'Review',
+  ],
   keepUnusedDataFor: 300,
   endpoints: build => ({
     // Session
@@ -98,11 +131,98 @@ export const api = createApi({
       providesTags: (result, error, id) => byId('Gallery', id),
     }),
 
-    // Events: defined for Phase 2; the server has no events to check them on yet.
+    // The place page's List tab: sections (a bare array) and their items
+    // (paged). Neither reply has been seen with data.
+    getPlaceSections: build.query({
+      query: id => `/places/${id}/place-sections`,
+      transformResponse: toList,
+      providesTags: (result, error, id) => byId('Place', `sections-${id}`),
+    }),
+    getPlaceItems: pagedList(
+      build,
+      ({ placeId }) => `/places/${placeId}/items`,
+      (result, error, { placeId }) => byId('PlaceItem', placeId),
+      ['placeId'],
+    ),
+
+    // Events. Replies are kept as sent; screens map them (state/api/content.js).
     getEvents: pagedList(build, '/events', 'Event'),
     getEvent: build.query({
+      // Like places, a missing id answers 200 with an empty body.
       query: id => `/events/${id}/detail`,
       providesTags: (result, error, id) => byId('Event', id),
+    }),
+    // Who is going to one event. Tagged by event, so a going toggle refetches
+    // only that event's list, not every events page.
+    getEventGoings: pagedList(
+      build,
+      ({ eventId }) => `/events/${eventId}/goings`,
+      (result, error, { eventId }) => byId('Going', eventId),
+      ['eventId'],
+    ),
+
+    // ---- Phase 3: the signed-in user's actions ----
+    // No reply here has been seen (they all need a token), so lists accept a
+    // bare array or a { data } envelope, and screens map the rows themselves
+    // (state/api/actions.js).
+
+    // Events the user is going to (the Joining page, and which events show
+    // as joined).
+    getMyGoings: build.query({
+      query: () => '/events/goings',
+      transformResponse: toList,
+      providesTags: byId('Going', 'MINE'),
+    }),
+    // A toggle with no body: the same call joins and leaves.
+    toggleGoing: build.mutation({
+      query: eventId => ({ url: `/events/${eventId}/going`, method: 'post' }),
+      invalidatesTags: (result, error, eventId) =>
+        error ? [] : [...byId('Going', 'MINE'), ...byId('Going', eventId), ...byId('Event', eventId)],
+    }),
+
+    // Places and events the user follows: the favorites screen and every heart.
+    getFollows: build.query({
+      query: () => '/follows',
+      transformResponse: followRows,
+      providesTags: ['Follow'],
+    }),
+    // Also a toggle. FollowDto lists no fields; see followBody().
+    toggleFollow: build.mutation({
+      query: ({ entityType, entityId }) => ({
+        url: '/follows',
+        method: 'post',
+        data: followBody(entityType, entityId),
+      }),
+      invalidatesTags: (result, error) => (error ? [] : ['Follow']),
+    }),
+
+    getInvitations: build.query({
+      query: () => '/events/invitations',
+      transformResponse: toList,
+      providesTags: ['Invitation'],
+    }),
+    // Accepting may mark the user as going, so their goings refetch too.
+    acceptInvitation: build.mutation({
+      query: invitationId => ({ url: `/events/invitations/${invitationId}/accept`, method: 'post' }),
+      invalidatesTags: (result, error) => (error ? [] : ['Invitation', ...byId('Going', 'MINE')]),
+    }),
+    rejectInvitation: build.mutation({
+      query: invitationId => ({ url: `/events/invitations/${invitationId}/reject`, method: 'post' }),
+      invalidatesTags: (result, error) => (error ? [] : ['Invitation']),
+    }),
+
+    // "Share your emotions": a review. Only `images` is in the spec; see
+    // reviewForm() for the other fields.
+    createReview: build.mutation({
+      query: review => ({
+        url: '/reviews',
+        method: 'post',
+        data: reviewForm(review),
+        headers: { 'Content-Type': 'multipart/form-data' },
+        transformRequest: body => body,
+      }),
+      invalidatesTags: (result, error, { entityType, entityId }) =>
+        error ? [] : ['Review', ...byId('EmotionCount', `${entityType}-${entityId}`)],
     }),
     getEventGallery: build.query({
       query: id => `/events/${id}/gallery`,
@@ -166,8 +286,19 @@ export const {
   useGetPlaceDetailQuery,
   useGetPlaceGalleryQuery,
   useGetEventsInfiniteQuery,
+  useGetPlaceSectionsQuery,
+  useGetPlaceItemsInfiniteQuery,
   useGetEventQuery,
   useGetEventGalleryQuery,
+  useGetEventGoingsInfiniteQuery,
+  useGetMyGoingsQuery,
+  useToggleGoingMutation,
+  useGetFollowsQuery,
+  useToggleFollowMutation,
+  useGetInvitationsQuery,
+  useAcceptInvitationMutation,
+  useRejectInvitationMutation,
+  useCreateReviewMutation,
   useGetEmotionCountsQuery,
   useUpdateProfileMutation,
   useUpdateProfileImageMutation,

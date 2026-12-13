@@ -14,10 +14,11 @@ import {
 } from './parts';
 import { openBusiness } from './attractions';
 import { GRID_BY_KEY, HOTELS } from './data';
-import { useGetPlacesInfiniteQuery } from '../../../state/api';
+import { searchParam, useGetPlacesInfiniteQuery } from '../../../state/api';
 import { USE_MOCKS } from '../../../state/api/mocks';
 import { nearEnd, useDebounced, usePagedList } from '../../../state/api/paging';
-import { nameOf, remoteImage } from '../../../state/reads/shape';
+import { nameOf, numericId, remoteImage } from '../../../state/reads/shape';
+import { useFollow } from '../../../state/api/useActions';
 import LoadState, { loadProps } from '../../../components/loadState';
 import { useT } from '../../../locales/useT';
 import styles from './styles';
@@ -25,7 +26,12 @@ import styles from './styles';
 const EMPTY_TITLE = 'Առայժմ տվյալներ չկան';
 
 const PlaceCard = ({ item, onPress }) => {
-  const [saved, setSaved] = useState(false);
+  // Server places follow on the server; sample places (mock mode) only flip.
+  const serverId = numericId(item.id);
+  const follow = useFollow('place', serverId);
+  const [sampleSaved, setSampleSaved] = useState(false);
+  const saved = serverId ? follow.on : sampleSaved;
+  const toggleSaved = serverId ? follow.toggle : () => setSampleSaved(v => !v);
   return (
     <TouchableOpacity style={styles.placeCard} activeOpacity={0.9} onPress={onPress}>
       <View style={styles.placeImage}>
@@ -35,7 +41,9 @@ const PlaceCard = ({ item, onPress }) => {
         <TouchableOpacity
           style={[styles.favorite, saved && styles.chipPressed]}
           activeOpacity={0.8}
-          onPress={() => setSaved(v => !v)}
+          onPress={toggleSaved}
+          accessibilityRole="button"
+          accessibilityState={{ selected: saved }}
         >
           <FavoriteIcon />
         </TouchableOpacity>
@@ -62,7 +70,8 @@ export const PlaceGridScreen = () => {
   const categoryId = route.params?.categoryId;
   const subCategoryId = route.params?.subCategoryId;
   const [query, setQuery] = useState('');
-  const search = useDebounced(query.trim());
+  // Under 3 characters the server answers 400, so the list stays unfiltered.
+  const search = searchParam(useDebounced(query));
   const { selectedIds, toggle } = useEmotionFilter();
   // The server filters by category and search. Lists opened without an id
   // (the sample shop and service lists) have nothing to ask it for.

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -41,9 +41,25 @@ import {
   CommentIcon,
 } from './icons';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import { useGetPlaceGalleryQuery, useGetPlaceQuery } from '../../../state/api';
-import { imageSource, mapGalleryPhoto, mapPlace, numericId } from '../../../state/reads/shape';
-import { useT } from '../../../locales/useT';
+import {
+  useGetEmotionCountsQuery,
+  useGetEmotionsQuery,
+  useGetPlaceDetailQuery,
+} from '../../../state/api';
+import { countsByIcon, isMissing, mapPlace } from '../../../state/api/content';
+import { nearEnd } from '../../../state/api/paging';
+import { imageSource, numericId } from '../../../state/reads/shape';
+import LoadState, { loadProps } from '../../../components/loadState';
+import { useFollow } from '../../../state/api/useActions';
+import { useLanguage, useT } from '../../../locales/useT';
+import {
+  PlaceEvents,
+  PlaceGallery,
+  PlaceInfo,
+  PlaceList,
+  usePlaceEvents,
+  usePlaceItems,
+} from './tabs';
 import HeroGlow from '../../../components/heroGlow';
 import { SparkleIcon as SparkleMark } from '../profile/icons';
 
@@ -112,14 +128,187 @@ const DEFAULTS = {
 const pick = (params, key, fallback) =>
   Object.prototype.hasOwnProperty.call(params, key) ? params[key] : fallback;
 
+// A place from the server: its page shows only the server's data. Without an
+// id (the sample feed, in mock mode) it shows the design's sample content.
 const BusinessScreen = ({ navigation }) => {
+  const route = useRoute();
+  const placeId = numericId(route.params?.id);
+  return placeId ? (
+    <PlaceScreen navigation={navigation} placeId={placeId} params={route.params} />
+  ) : (
+    <SampleBusinessScreen navigation={navigation} />
+  );
+};
+
+const Header = ({ navigation, title, handle, onShare }) => (
+  <View style={styles.header}>
+    <TouchableOpacity
+      style={[styles.headerSide, styles.headerLeft]}
+      delayPressIn={0}
+      onPress={() => navigation.goBack()}
+    >
+      <MIcon name={ICON_NAMES.ARROWS.BACK} width={normalize(24)} height={normalize(24)} />
+    </TouchableOpacity>
+    <View style={styles.headerTitles}>
+      <Text style={styles.headerTitle}>{title}</Text>
+      {handle ? <Text style={styles.headerHandle}>{handle}</Text> : null}
+    </View>
+    <TouchableOpacity style={[styles.headerSide, styles.headerRight]} onPress={onShare}>
+      <MoreIcon />
+    </TouchableOpacity>
+  </View>
+);
+
+const Tabs = ({ tab, onChange }) => (
+  <View style={styles.tabs}>
+    {TABS.map(item => (
+      <TouchableOpacity
+        key={item.id}
+        delayPressIn={0}
+        style={styles.tabBtn}
+        onPress={() => onChange(item.id)}
+      >
+        <item.Icon active={tab === item.id} />
+        {tab === item.id ? <View style={styles.tabLine} /> : null}
+      </TouchableOpacity>
+    ))}
+  </View>
+);
+
+const PlaceScreen = ({ navigation, placeId, params }) => {
+  const t = useT();
+  const lang = useLanguage();
+  const [tab, setTab] = useState(params.initialTab || 'gallery');
+  const detail = useGetPlaceDetailQuery(placeId);
+  const place = useMemo(() => mapPlace(detail.currentData, lang), [detail.currentData, lang]);
+  const missing = detail.isSuccess && isMissing(detail.currentData);
+  const { data: emotions } = useGetEmotionsQuery();
+  const { data: counts } = useGetEmotionCountsQuery({ entityId: placeId, entityType: 'place' });
+  const totals = countsByIcon(counts, emotions);
+  const follow = useFollow('place', placeId);
+  // Loaded once their tab is first opened, then kept.
+  const [opened, setOpened] = useState(() => new Set([tab]));
+  const events = usePlaceEvents(placeId, opened.has('event'));
+  const items = usePlaceItems(placeId, opened.has('list'));
+  const changeTab = next => {
+    setTab(next);
+    setOpened(current => (current.has(next) ? current : new Set(current).add(next)));
+  };
+  const onScroll = event => {
+    if (!nearEnd(event)) return;
+    if (tab === 'event') events.loadMore();
+    if (tab === 'list') items.loadMore();
+  };
+  // The name from the list card shows while the page loads.
+  const name = place?.name || params.name || '';
+  const share = () =>
+    Share.share({ message: [name, place?.website].filter(Boolean).join('\n') }).catch(() => {});
+
+  if (!place) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <Header navigation={navigation} title={name} onShare={share} />
+        <LoadState
+          {...loadProps(detail)}
+          emptyTitle={missing ? 'Չի գտնվել' : undefined}
+          style={styles.tabState}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <Header navigation={navigation} title={name} handle={place.category} onShare={share} />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+        scrollEventThrottle={200}
+        onScroll={onScroll}
+      >
+        <View style={styles.hero}>
+          <View style={styles.heroStage}>
+            <HeroGlow />
+            {/* No score or weekly activity on the server: the coin pill and
+                the weekly card stay out (backend question 4). */}
+            <TouchableOpacity
+              style={styles.heartBtn}
+              activeOpacity={0.8}
+              onPress={follow.toggle}
+              accessibilityRole="button"
+              accessibilityState={{ selected: follow.on }}
+            >
+              {follow.on ? <HeartFillIcon /> : <HeartOutlineIcon />}
+            </TouchableOpacity>
+            <View style={styles.logoWrap}>
+              {place.logo ? (
+                <Image source={place.logo} style={styles.logo} />
+              ) : (
+                <View style={[styles.logo, styles.logoEmpty]} />
+              )}
+            </View>
+            <View style={styles.chatBtn}>
+              <ChatIcon dark />
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.stats}>
+          <View style={styles.stat}>
+            <FireIcon />
+            <Text style={styles.statValue}>{totals.flame ?? 0}</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.stat}>
+            <LeafIcon />
+            <Text style={styles.statValue}>{totals.leaf ?? 0}</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.stat}>
+            <HeartFillIcon />
+            <Text style={styles.statValue}>{totals.heart ?? 0}</Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          delayPressIn={0}
+          activeOpacity={0.85}
+          style={[styles.energyBtn, tab !== 'gallery' ? styles.energyBtnActive : styles.energyBtnIdle]}
+          onPress={() =>
+            navigation.navigate(ROUT_NAMES.SHARE_EMOTIONS, {
+              entityType: 'place',
+              entityId: placeId,
+              name,
+              cover: place.image || place.logo,
+            })
+          }
+        >
+          <SparkleIcon />
+          <Text
+            style={[
+              styles.energyLabel,
+              tab !== 'gallery' ? styles.energyLabelActive : styles.energyLabelIdle,
+            ]}
+          >
+            {t('Կիսվել էմոցիաներով')}
+          </Text>
+        </TouchableOpacity>
+
+        <Tabs tab={tab} onChange={changeTab} />
+
+        {tab === 'gallery' ? <PlaceGallery placeId={placeId} /> : null}
+        {tab === 'info' ? <PlaceInfo place={place} /> : null}
+        {tab === 'event' ? <PlaceEvents placeId={placeId} list={events} /> : null}
+        {tab === 'list' ? <PlaceList placeId={placeId} list={items} /> : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const SampleBusinessScreen = ({ navigation }) => {
   const t = useT();
   const route = useRoute();
   const params = route.params || {};
-  const placeId = numericId(params.id);
-  const { data: remote } = useGetPlaceQuery(placeId, { skip: !placeId });
-  const { data: gallery } = useGetPlaceGalleryQuery(placeId, { skip: !placeId });
-  const galleryShots = (gallery || []).map(mapGalleryPhoto).filter(Boolean);
   const business = {
     ...DEFAULTS,
     name: pick(params, 'name', DEFAULTS.name) || DEFAULTS.name,
@@ -131,7 +320,6 @@ const BusinessScreen = ({ navigation }) => {
     phone: pick(params, 'phone', DEFAULTS.phone),
     website: pick(params, 'website', DEFAULTS.website),
     hours: pick(params, 'hours', DEFAULTS.hours),
-    ...mapPlace(remote),
   };
   const [tab, setTab] = useState(params.initialTab || 'gallery');
   const energiesOn = tab !== 'gallery';
@@ -270,7 +458,7 @@ const BusinessScreen = ({ navigation }) => {
 
         {tab === 'gallery' ? (
           <View style={styles.gallery}>
-            {(galleryShots.length ? galleryShots : GALLERY).map((item, index) => (
+            {GALLERY.map((item, index) => (
               <View key={item.id || index} style={styles.galleryItem}>
                 <Image source={imageSource(item.image || item)} style={styles.galleryImage} fadeDuration={0} />
                 {item.avatar ? (

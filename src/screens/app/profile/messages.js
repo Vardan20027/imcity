@@ -1,21 +1,110 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MIcon from '../../../components/svgs';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import { CHATS, INVITES } from './data';
-import { EmptyList, PageHeader, SearchField, SegmentTabs } from './parts';
+import { ROUT_NAMES } from '../../../constants/rout';
+import {
+  useAcceptInvitationMutation,
+  useGetInvitationsQuery,
+  useRejectInvitationMutation,
+} from '../../../state/api';
+import { mapInvitation, pendingInvitations } from '../../../state/api/actions';
+import { formatDay } from '../../../state/api/content';
+import { logActionError } from '../../../state/api/useActions';
+import LoadState, { loadProps } from '../../../components/loadState';
+import { useLanguage, useT } from '../../../locales/useT';
+import { EmptyList, PageHeader, SaveError, SearchField, SegmentTabs } from './parts';
 import { P } from './routes';
 import styles from './styles';
 
+// One invitation: accept or decline it on the server. Once answered the card
+// hides itself, whether or not the refetched list still holds it (a reply
+// with no `status` would); a failure shows under the buttons.
+const InviteCard = ({ item, onOpen }) => {
+  const t = useT();
+  const lang = useLanguage();
+  const [accept] = useAcceptInvitationMutation();
+  const [reject] = useRejectInvitationMutation();
+  const [busy, setBusy] = useState(null);
+  const [answered, setAnswered] = useState(false);
+  const [error, setError] = useState(null);
+  const answer = async (kind, send) => {
+    if (busy) return;
+    setBusy(kind);
+    setError(null);
+    try {
+      await send(item.id).unwrap();
+      setAnswered(true);
+    } catch (answerError) {
+      logActionError(`invitation ${kind}`, answerError);
+      setError(answerError);
+      setBusy(null);
+    }
+  };
+  if (answered) return null;
+  return (
+    <View style={[styles.inviteCard, busy && styles.inviteCardBusy]}>
+      <TouchableOpacity activeOpacity={0.85} onPress={onOpen} disabled={item.eventId == null}>
+        {item.cover ? (
+          <Image source={item.cover} style={styles.inviteCover} />
+        ) : (
+          <View style={styles.inviteCover} />
+        )}
+      </TouchableOpacity>
+      <View style={styles.inviteBody}>
+        {item.name ? (
+          <View style={styles.inviteTop}>
+            {item.avatar ? <Image source={item.avatar} style={styles.inviteAvatar} /> : null}
+            <Text style={styles.inviteName}>{item.name}</Text>
+          </View>
+        ) : null}
+        <Text style={styles.inviteText}>
+          {t('Ձեզ հրավիրել է միջոցառման')}
+          {item.eventName ? `\n«${item.eventName}»` : ''}
+        </Text>
+        <View style={styles.inviteActions}>
+          <TouchableOpacity
+            style={styles.acceptBtn}
+            disabled={Boolean(busy)}
+            onPress={() => answer('accept', accept)}
+          >
+            <Text style={styles.acceptText}>{t('Ընդունել')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.rejectBtn}
+            disabled={Boolean(busy)}
+            onPress={() => answer('reject', reject)}
+          >
+            <Text style={styles.rejectText}>{t('Մերժել')}</Text>
+          </TouchableOpacity>
+        </View>
+        <SaveError error={error} />
+        {item.sentAt ? <Text style={styles.inviteTime}>{formatDay(item.sentAt, lang)}</Text> : null}
+      </View>
+    </View>
+  );
+};
+
 const MessagesScreen = ({ navigation }) => {
+  const lang = useLanguage();
   const [tab, setTab] = useState('letters');
   const [query, setQuery] = useState('');
-  const [invites, setInvites] = useState([]);
+  const invitations = useGetInvitationsQuery();
+  const invites = useMemo(
+    () =>
+      pendingInvitations(
+        (invitations.currentData || []).map(row => mapInvitation(row, lang)).filter(Boolean),
+      ),
+    [invitations.currentData, lang],
+  );
+  const inviteState = loadProps(invitations);
   const q = query.trim().toLowerCase();
   const chats = [].filter(item => !q || item.user.name.toLowerCase().includes(q));
-  const visibleInvites = invites.filter(item => !q || item.name.toLowerCase().includes(q));
+  const visibleInvites = invites.filter(
+    item => !q || `${item.name} ${item.eventName}`.toLowerCase().includes(q),
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -40,7 +129,9 @@ const MessagesScreen = ({ navigation }) => {
             text={q ? null : 'Սկսեք զրույց ընկերների հետ, և այն կհայտնվի այստեղ'}
           />
         ) : null}
-        {tab === 'invites' && !visibleInvites.length ? (
+        {tab === 'invites' && !invites.length && (inviteState.loading || inviteState.error) ? (
+          <LoadState {...inviteState} />
+        ) : tab === 'invites' && !visibleInvites.length ? (
           <EmptyList
             title={q ? 'Ոչինչ չի գտնվել' : 'Հրավերներ դեռ չկան'}
             text={q ? null : 'Ընկերների հրավերները կհայտնվեն այստեղ'}
@@ -78,31 +169,11 @@ const MessagesScreen = ({ navigation }) => {
               </TouchableOpacity>
             ))
           : visibleInvites.map(item => (
-              <View key={item.id} style={styles.inviteCard}>
-                <Image source={item.cover} style={styles.inviteCover} />
-                <View style={styles.inviteBody}>
-                  <View style={styles.inviteTop}>
-                    <Image source={item.avatar} style={styles.inviteAvatar} />
-                    <Text style={styles.inviteName}>{item.name}</Text>
-                  </View>
-                  <Text style={styles.inviteText}>{item.text}</Text>
-                  <View style={styles.inviteActions}>
-                    <TouchableOpacity
-                      style={styles.acceptBtn}
-                      onPress={() => setInvites(list => list.filter(row => row.id !== item.id))}
-                    >
-                      <Text style={styles.acceptText}>Ընդունել</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.rejectBtn}
-                      onPress={() => setInvites(list => list.filter(row => row.id !== item.id))}
-                    >
-                      <Text style={styles.rejectText}>Մերժել</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <Text style={styles.inviteTime}>{item.time}</Text>
-                </View>
-              </View>
+              <InviteCard
+                key={item.id}
+                item={item}
+                onOpen={() => navigation.navigate(ROUT_NAMES.EVENT, { id: item.eventId })}
+              />
             ))}
       </ScrollView>
     </SafeAreaView>

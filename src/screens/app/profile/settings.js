@@ -54,6 +54,7 @@ import {
   SettingRow,
   SuccessModal,
   ToggleRow,
+  SaveError,
 } from './parts';
 import { P } from './routes';
 import { ChatComposer, VoiceBubble } from './voice';
@@ -93,30 +94,6 @@ const cityOptions = remoteCities =>
 // The edit screen keeps the city as a name; the backend wants its numeric id.
 const cityIdOf = (remoteCities, city) =>
   cityOptions(remoteCities).find(item => item.name === toPhrase(city))?.id;
-
-const SAVE_FAILED = 'Չհաջողվեց պահպանել';
-
-// The line under a failed save: the server's own message when it refused the
-// request (a wrong current password, a field it rejected), otherwise a plain
-// "couldn't save". 401/403 are session problems the form can't fix.
-const saveErrorText = (error, t) => {
-  const status = error?.status;
-  const refused =
-    typeof status === 'number' && status >= 400 && status < 500 && status !== 401 && status !== 403;
-  return refused && error.message ? error.message : t(SAVE_FAILED);
-};
-
-// `error` is the normalized request error, or {} for a save the app couldn't
-// send at all (the server's lists aren't loaded).
-const SaveError = ({ error, style }) => {
-  const t = useT();
-  if (!error) return null;
-  return (
-    <Text style={[styles.errorText, style]} accessibilityRole="alert" accessibilityLiveRegion="polite">
-      {saveErrorText(error, t)}
-    </Text>
-  );
-};
 
 const cardLook = (on, backgroundColor) => [
   styles.emotionCard,

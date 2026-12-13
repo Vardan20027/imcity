@@ -14,9 +14,10 @@ Written 2026-12-08. It builds on `docs/API.md` (the endpoint reference) and on r
 - Place create and update send JSON. The backend wants multipart `CreatePlaceMultipartDto`. Almost no field name matches (API.md §2 #5).
 
 **Still mock data**
-- Home feed, event details, the business page's Events and List tabs.
-- Favorites, notifications.
-- Contacts, add friends, messages and chat, invites, joined events.
+- ~~Home feed, event details, the business page's Events and List tabs.~~ Wired in Phase 2 (see its status).
+- ~~Favorites, invites, joined events.~~ Wired in Phase 3 (see its status).
+- Notifications.
+- Contacts, add friends, messages and chat.
 - Memories, weekly activity and score.
 - Owner events, owner lists, analytics.
 - Most settings sub-screens, the map.
@@ -34,10 +35,17 @@ The server rejects unknown query fields with 400, so a field it accepts is one i
 |---|---|---|
 | `GET /places` | `page`, `limit` (max 100), `search`, `category_id`, `sub_category_id`, `event_category_id`, `place_id`, `is_featured`, `is_active` | `city_id`, `emotion_ids`, `q`, `name`, `sort`, `order`, `latitude`, `longitude`, `radius`, `slug` |
 | `GET /events` | `page`, `limit`, `place_id`, `category_id`, `event_category_id`, `sub_category_id`, `is_featured`, `is_active` | `search`, `city_id`, `start_date`, `end_date`, `from`, `to`, `upcoming`, `sort` |
+| `GET /places/{id}/items` | `page`, `limit`, `section_id` | `place_section_id`; `search` under 3 characters |
+| `GET /events/{id}/goings` | `page`, `limit` | |
 
 Other results:
 - `GET /mobile` works: `{ios_version, android_version, force_update, app_working}`.
 - `GET /places/attractions` needs a token, and the spec lists it as admin only. It's unclear how a user lists attractions.
+
+Added 2026-12-13 (signed out, read-only):
+- **`search` needs at least 3 characters** on `/places` and `/places/{id}/items`. A shorter one gets 400 (`search must be longer than or equal to 3 characters`).
+- `/places/{id}/detail` and `/events/{id}/detail` answer **200 with an empty body** for an id that doesn't exist. `/places/{id}/gallery` and `/events/{id}/gallery` answer 404 for it.
+- `/places/{id}/place-sections` is a bare array. `/places/{id}/items` and `/events/{id}/goings` use the paged envelope (default limit 10).
 
 ## 3. Readiness tiers
 
@@ -84,12 +92,12 @@ Other results:
 
 | Feature | Endpoint | Tier | Notes |
 |---|---|---|---|
-| Going to an event; the Joining page | `POST /events/{id}/going` (a toggle), `GET /events/goings` | B | |
-| Leaving an emotion (the "Էմոցիա" button) | `POST /reviews` | C | Assumption: an emotion is a review. |
-| Favorites | `POST /follows` (a toggle), `GET /follows` | B, C | Assumption: favorite = follow. Favorites live only on the device today. |
+| Going to an event; the Joining page | `POST /events/{id}/going` (a toggle), `GET /events/goings` | B | Wired in Phase 3. |
+| Leaving an emotion (the "Կիսվել էմոցիաներով" screen) | `POST /reviews` | C | Wired in Phase 3, with a guessed body. Assumption: an emotion is a review. |
+| Favorites | `POST /follows` (a toggle), `GET /follows` | B, C | Wired in Phase 3, with a guessed body. Assumption: favorite = follow. |
 | Liking a review or reply | `POST /reviews/like` | C | |
-| Inviting friends to an event | `POST /events/{id}/invite` | C | |
-| Invites tab: accept or decline | `GET /events/invitations`, `.../accept`, `.../reject` | B | |
+| Inviting friends to an event | `POST /events/{id}/invite` | C | Waits for a people picker (Phase 4). |
+| Invites tab: accept or decline | `GET /events/invitations`, `.../accept`, `.../reject` | B | Wired in Phase 3. |
 | Share | none needed | — | Uses the phone's share sheet. |
 
 ### Social
@@ -169,7 +177,7 @@ Every phase is checked with the mock fallback **off**.
 - **Behaviour change:** with the mock flag off (the default), place lists, attractions and the place counts on services are **empty**, because the server has no places.
 - **Kept on purpose:**
   - Cities and emotions still fall back to the app's own lists when the server is unreachable.
-  - The mock flag covers only the screens that now read from the API: place lists, attractions and category counts. The home feed, favorites, profile lists, the business page's sample text and the memories under an attraction show their samples regardless. They come with their phases.
+  - The mock flag covers only the screens that now read from the API: place lists, attractions and category counts (and, since Phase 2, the home feed). Profile lists and the memories under an attraction show their samples regardless. (Since Phase 3, favorites follow the flag too: the device list only in mock mode, `/follows` otherwise.) They come with their phases.
 - **Not done:**
   - Field errors are not yet shown on forms: `fieldErrors()` exists, and the forms switch over with their phases.
   - Mappers for place, event and user wait for a real reply.
@@ -234,7 +242,119 @@ Every phase is checked with the mock fallback **off**.
 **Phase 2: browsing.** Categories and sub-categories; paged place lists; the place page (detail, gallery, Events tab, List tab); event details; the home feed; emotion counts.
 - Needs data on the server (section 5).
 
+**Phase 2 status** (not committed yet, 2026-12-13):
+- **Done:**
+  - **Endpoints:** `getPlaceSections`, `getPlaceItems` (paged, `section_id`) and `getEventGoings` (paged). Paged lists take an id in the path.
+  - **Search under 3 characters is no longer sent.** The place grid and attractions used to send any length, so typing one or two letters showed the error state. `searchParam()` in `state/api` drops it and the list stays unfiltered.
+  - **Mappers for places, events, sections and items** are in `state/api/content.js`. They are kept apart from `mappers.js` because none is checked against a real reply. They read the create DTO field names first: `image`, `logo`, `address`, `phone_number`, `email`, `latitude`/`longitude`, `social_links`, `start_date`/`end_date`, `price`, `place_id`, `max_attendees` and `emotion_ids`. `name`, `description` and `about` are read top-level, or under `hy`/`en`/`ru` or a `translations` list. The old aliases stay as fallbacks.
+  - **Place page** (`business/index.js`, `business/tabs.js`): with a server id it shows only the server's data. Without an id it shows the design's samples, a path that only the sample feed in mock mode reaches.
+    - The header, logo and Info tab come from `/places/{id}/detail`. An empty reply shows "Չի գտնվել".
+    - The fire, leaf and heart totals come from the emotion counts, matched by the emotion's `icon` from `/emotions`.
+    - Gallery tab: `/places/{id}/gallery`.
+    - Events tab: `/events?place_id=`, paged, and a tap opens the event page.
+    - List tab: sections and items. Items are grouped under their section; items whose section key isn't recognised still show, last, with no heading.
+    - Each tab loads the first time it is opened and has loading, empty and error states.
+    - The coin pill, the weekly activity card and the sample photos, events and listings don't show for a real place.
+  - **Event page** opens with `{ id }`. It reads the detail, the gallery (its first photo is the picture when the event has no `image`) and the goings count (`meta.total`). `{ post }` is still accepted for the sample feed.
+  - **Home feed:** the server's events, then its places, each paged; places show once every event page has loaded.
+    - A search of 3 or more characters asks `/places` and shows only places, because `/events` rejects `search`.
+    - Cards open the place or event page by id. A place card's emotion chip shows its emotion total, and an event card shows the number going when the list reply has one.
+    - The sample `FEED` shows only with the mock flag on.
+    - When the emotion chips hide every loaded card and more pages exist, the next page is asked for, so the feed can't stall empty.
+    - When a later events page fails, places still show and load.
+  - **Tests:** the mappers, the feed and the List grouping against made-up replies in `__tests__/fixtures/guessed`, kept apart from the saved real replies. The 3-character search, the path ids, `place_id` on the Events tab, dates, countdown and price are also tested. `placeScreen.test.js` renders the place page with its reads stubbed: loading, "Չի գտնվել", and a real place showing no samples.
+  - **The detail mappers don't use `shape.js`'s `recordOf`.** It prefers a nested `user`, so a detail reply that embeds its owner would have been mapped as the owner.
+  - The whole app bundles for iOS (`react-native bundle`), and lint passes on the changed files.
+  - **Checked in the iOS simulator, signed out** (a temporary change opened the app with no token; it was reverted):
+    - Home shows "Առայժմ տվյալներ չկան", with no error.
+    - A home search of "ar" sends no search; "arm" shows "Արդյունք չկա".
+    - Hotels with a 1-letter search shows the empty state, not the error state.
+    - A place page and an event page for id 999999 show "Չի գտնվել" and no sample content. The place page's header keeps the name it was opened with.
+    - No errors in the app log on a cold start.
+  - **Fixed after looking:** the emotion chips row on home grew to fill free space when the feed was short (empty or a few results), leaving a gap under the search field. It is now its content's height.
+- **Behaviour change:** with the mock flag off (the default), **the home feed is empty** on the live server ("Առայժմ տվյալներ չկան"), because the server has no places or events.
+- **Assumptions to confirm:**
+  - **Feed contents:** every event, then every place, in server order. Is there meant to be a feed endpoint, or should the feed use `is_featured`?
+  - **Field names:** every reply field above is a guess from the create DTOs.
+  - **Dates:** `start_date` is read as the phone's local time when it has no zone.
+  - **Prices:** `price` is shown in drams (`15,000 ֏`), and 0 shows nothing.
+  - **List tab:** the item's section key is guessed as `section_id`, then `place_section_id`, then `section.id`.
+  - **Emotion chips:** a card with no emotion ids stays visible.
+  - Emotion counts use the entity types `place` and `event`. Both are accepted signed out (an unknown type gets 500), so these are confirmed.
+- **Can't work on the server today:**
+  - The home city switcher can't filter, because `city_id` is rejected.
+  - The emotion chips filter only the cards already loaded: neither list takes an emotion filter.
+  - Event search: `/events` has no `search`.
+- **Not checked:**
+  - Any screen with real data: there are 0 places and 0 events.
+  - The error state's retry on home: the server answered every time.
+  - Opening a place page or event page with a real id.
+  - Working hours on the Info tab. The reply shape of `working_times` is unknown, and the owner side's `{ days, start, end }` body is itself a guess (tier C), so hours aren't shown for a real place.
+- **Left for later phases:** favorites, the going toggle, the emotion button, invites and shares stay as they were (Phase 3). The shop and service sub-lists and attractions are unchanged (team question 5, backend question 5).
+
 **Phase 3: actions.** Going and the Joining page; favorites through follows; emotions through reviews; invitations.
+
+**Phase 3 status** (not committed yet, 2026-12-13):
+- **Done:**
+  - **Endpoints:**
+    - `getMyGoings` and `toggleGoing`;
+    - `getFollows` and `toggleFollow`;
+    - `getInvitations`, `acceptInvitation` and `rejectInvitation`;
+    - `createReview` (multipart).
+    
+    Each has its own cache tag (`Going`, `Follow`, `Invitation`, `Review`). A going toggle refetches only the user's goings and that event's detail and goings, not every events page. A failed toggle refetches nothing.
+  - **Toggles (`state/api/useActions.js`):** whether the user follows or goes comes from their own lists, not a local flip.
+    - The new state shows at once and stays until the list refetches.
+    - A second tap while one is in flight is ignored, because a toggle sent twice undoes itself.
+    - On failure the toggle goes back with no toast: a card has nowhere to show an error line. In dev the status and the server's message are logged, never the request.
+  - **Hearts** follow on the server for server cards:
+    - home cards;
+    - the place page's heart (it was static before);
+    - place grid cards;
+    - Joining page cards;
+    - the favorites screen, where the heart unfollows. The card dims until the list refetches.
+    
+    Sample cards (mock mode) keep the device-only favorites list.
+  - **Favorites screen** lists `/follows` and opens the place or event page by id. It used to send everything to the attractions screen.
+  - **Going:** the "Միանում եմ" chip on home event cards and on the event page joins or leaves. The joined look (orange border and background) isn't in the Figma file.
+  - **Joining page** lists `/events/goings`, with a heart and a leave chip on each card. It was always empty before.
+  - **Invites tab** (Messages) lists `/events/invitations`, still-pending ones only when the reply says. Accept and decline go to the server. A failure shows under the card's buttons; the card dims while it's answered, and tapping the cover opens the event.
+  - **Share emotions** from a place page sends `POST /reviews` with the server's emotions.
+    - The "+" opens the photo library: the picked photo is uploaded, where before it cycled bundled sample pictures.
+    - The success message shows only when the server accepts the review.
+    - A failure shows the server's message under the button.
+    - The place's emotion counts refetch afterwards.
+  - `SaveError` and `saveErrorText` moved from `settings.js` to `profile/parts.js` so other screens can use them.
+  - **Tests:** `actions.test.js` covers:
+    - the exact paths and bodies, including the review's multipart parts;
+    - what refetches after a toggle, and that a failed toggle refetches nothing;
+    - the heart going back on failure;
+    - a second tap ignored in flight;
+    - the state taken from the refetched list;
+    - the row readers for follows, goings and invitations.
+    
+    103 tests pass; `App.test.tsx` fails as before.
+  - **Checked in the iOS simulator, signed out** (the same temporary no-token change, reverted). Favorites, the Joining page and the Invites tab each show "Չհաջողվեց բեռնել" with a retry and no toast on the server's 401. The app log showed no errors.
+- **Guessed bodies** (one guess each, built in `state/api/actions.js`; backend question 1 below):
+  - **follow:** `{ entity_type: 'place'|'event', entity_id }`;
+  - **review:** multipart with `entity_type`, `entity_id`, `emotion_ids` (the key repeated), `text`, `is_public` and `images`. Only `images` is in the spec.
+- **Guessed reply shapes:** no reply here has been seen. The row readers accept a nested `place`/`event` or `entity`, `entity_type`/`entity_id`, `followable_*` and bare `event_id`/`place_id` rows. An invitation's sender is read from `inviter`, `sender`, `from_user`, `invited_by` or `user`. A link row's own id is never taken as the event's.
+- **Why the bodies can't be found from the app today:** every one of these endpoints checks the token before the body (signed out: 401 "No token provided"). With a token, a wrong body should get a 400 that names the fields; the screens show it and dev builds log it. But with 0 places and 0 events there is nothing to tap.
+- **Fixed after review:**
+  - `/follows` may answer `{ places: [...], events: [...] }`, as the spec's wording suggests. Those rows are now typed by the array they came from; before, that reply would have read as an empty list.
+  - A bare event row is read as the event, not as a follow of its place.
+  - A tap after the toggle's reply but before the list refetch is ignored too. Before, it sent a second toggle with nothing changed on screen.
+  - An answered invitation hides itself, even if the refetched list still holds it.
+  - In dev, the app logs the key names (never values) of rows it can't read, and logs when a toggle went through but the refetched list doesn't show it. The first signed-in session will show the real reply shapes.
+  - `shareEmotions.test.js` renders the screen with its reads stubbed:
+    - nothing is sent before the server's emotions load;
+    - a refused review shows the server's message and no success modal;
+    - success shows the modal.
+- **Known gap:** a home event card's going count doesn't change after joining. The feed isn't refetched, by design; the event page's count does refetch.
+- **Not done:**
+  - **Sending invites:** it needs a people picker, which needs contacts (Phase 4). The invite button still opens the share sheet.
+  - Liking a review or reply.
+- **Not checked:** anything signed in. That covers every toggle, the review upload, accepting and declining, and every reply shape.
 
 **Phase 4: social.** Contacts; add friends; notifications and the unread badge.
 
@@ -250,7 +370,13 @@ Every phase is checked with the mock fallback **off**.
 ## 5. Open questions
 
 **For the backend developer**
-1. **Document the DTOs.** Add `@ApiProperty` to the ~20 DTOs with no fields (API.md §5), and add response schemas for at least sign-in, current-user, refresh, update-profile-image, goings, invitations, notifications, contacts, follows and reviews. The most urgent is `ChangePasswordDto`: the app guesses its fields.
+1. **Document the DTOs.** Add `@ApiProperty` to the ~20 DTOs with no fields (API.md §5), and add response schemas for at least sign-in, current-user, refresh, update-profile-image, goings, invitations, notifications, contacts, follows and reviews.
+   - **Most urgent, because the app guesses them** (Phases 1 and 3):
+     - `ChangePasswordDto`;
+     - `FollowDto`;
+     - the fields of `CreateReviewMultipartDto` besides `images`;
+     - `InviteToEventDto`.
+   - Also needed: the reply shapes of `GET /follows`, `GET /events/goings` and `GET /events/invitations`.
 2. **Confirm the list filters** in section 2. Add `city_id` (needed for the home city switcher), date filters for events, sorting, and an area search for the map.
 3. **Seed data.** Put test places and events on the server, or provide a staging server. Today both lists are empty.
 4. **Missing endpoints:** chat; profile stats (score, weekly activity, emotion totals, gold status); owner analytics; notification preferences; account deletion; changing email or phone; username, birthday and gender on the user; removing the profile photo; FAQ, support and report.

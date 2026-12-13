@@ -1,0 +1,40 @@
+{
+  "id": 12,
+  "alias": "armenia-hotel",
+  "name": "Արմենիա հյուրանոց",
+  "description": "Հյուրանոց Երևանի կենտրոնում",
+  "about": "",
+  "image": "uploads/places/12/cover.jpg",
+  "logo": "https://cdn.example.com/logo.png",
+  "address": "Երևան, Աբովյան 14",
+  "phone_number": "+37477543321",
+  "email": "hotel@example.com",
+  "latitude": "40.18",
+  "longitude": "44.51",
+  "city_id": 1,
+  "category_id": 2,
+  "sub_category_id": 5,
+  "sub_category": {
+    "id": 5,
+    "name": "Հյուրանոցներ"
+  },
+  "social_links": [
+    {
+      "platform": "website",
+      "url": "https://armenia.example.com"
+    }
+  ],
+  "emotions": [
+    {
+      "id": 1
+    },
+    {
+      "id": 3
+    }
+  ],
+  "user": {
+    "id": 99,
+    "first_name": "Owner",
+    "email": "owner@example.com"
+  }
+}

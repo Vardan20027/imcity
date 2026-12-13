@@ -167,3 +167,47 @@ test('a failed save comes back normalized, with no toast', async () => {
   expect(result.error).toMatchObject({ status: 400 });
   expect(show_toast).not.toHaveBeenCalled();
 });
+
+// Phase 2: browsing.
+test('a search under 3 characters is left out (the server answers 400)', async () => {
+  const calls = serve({ '/places': { data: [], meta: { total: 0, page: 1, limit: 20, pages_count: 0 } } });
+  makeStore();
+
+  await store.dispatch(api.endpoints.getPlaces.initiate({ search: 'ab' }));
+  await store.dispatch(api.endpoints.getPlaces.initiate({ search: ' abc ' }));
+
+  expect(calls.map(call => call.params)).toEqual([
+    { page: 1, limit: 20 },
+    { search: 'abc', page: 1, limit: 20 },
+  ]);
+});
+
+test('place items and event goings put their id in the path, not the query', async () => {
+  const empty = { data: [], meta: { total: 3, page: 1, limit: 20, pages_count: 1 } };
+  const calls = serve({
+    '/places/12/items': empty,
+    '/events/7/goings': empty,
+    '/places/12/place-sections': [{ id: 1, name: 'Rooms' }],
+  });
+  makeStore();
+
+  await store.dispatch(api.endpoints.getPlaceItems.initiate({ placeId: 12, section_id: 1 }));
+  const goings = await store.dispatch(api.endpoints.getEventGoings.initiate({ eventId: 7 }));
+  const sections = await store.dispatch(api.endpoints.getPlaceSections.initiate(12));
+
+  expect(calls.slice(0, 2).map(call => [call.url, call.params])).toEqual([
+    ['/places/12/items', { section_id: 1, page: 1, limit: 20 }],
+    ['/events/7/goings', { page: 1, limit: 20 }],
+  ]);
+  expect(goings.data.pages[0].meta.total).toBe(3);
+  expect(sections.data).toEqual([{ id: 1, name: 'Rooms' }]);
+});
+
+test('the Events tab asks for one place', async () => {
+  const calls = serve({ '/events': { data: [], meta: { total: 0, page: 1, limit: 20, pages_count: 0 } } });
+  makeStore();
+
+  await store.dispatch(api.endpoints.getEvents.initiate({ place_id: 12 }));
+
+  expect(calls[0].params).toEqual({ place_id: 12, page: 1, limit: 20 });
+});

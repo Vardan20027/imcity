@@ -7,7 +7,13 @@ import { LocationIcon } from '../home/icons';
 import { EmotionButton, EmotionMarks, PageHeader, SearchField } from '../services/parts';
 import { DREAM_GOAL } from './data';
 import { removeFavorite, useFavorites } from './store';
-import { useT } from '../../../locales/useT';
+import { useLanguage, useT } from '../../../locales/useT';
+import { ROUT_NAMES } from '../../../constants/rout';
+import { useGetFollowsQuery } from '../../../state/api';
+import { favoriteCard } from '../../../state/api/actions';
+import { USE_MOCKS } from '../../../state/api/mocks';
+import { useFollow } from '../../../state/api/useActions';
+import LoadState, { loadProps } from '../../../components/loadState';
 import styles from './styles';
 
 const HEART_PATH =
@@ -68,10 +74,23 @@ const EmptyFavorites = () => {
   );
 };
 
-const FavoriteCard = ({ item, onOpen, onRemove }) => {
+// A followed place or event: the heart unfollows it on the server. It stays
+// listed (dimmed) until /follows refetches, and comes back if that failed.
+const ServerFavoriteCard = ({ item, onOpen }) => {
+  const follow = useFollow(item.type, item.apiId);
+  return (
+    <FavoriteCard item={item} onOpen={onOpen} onRemove={follow.toggle} removing={!follow.on} />
+  );
+};
+
+const FavoriteCard = ({ item, onOpen, onRemove, removing }) => {
   const t = useT();
   return (
-  <TouchableOpacity style={styles.card} activeOpacity={0.9} onPress={onOpen}>
+  <TouchableOpacity
+    style={[styles.card, removing && styles.cardRemoving]}
+    activeOpacity={0.9}
+    onPress={onOpen}
+  >
     <View style={styles.photo}>
       {item.image ? (
         <Image source={item.image} style={styles.photoImage} resizeMode="cover" />
@@ -110,7 +129,17 @@ const FavoritesScreen = ({ navigation }) => {
   const [query, setQuery] = useState('');
   const [trackWidth, setTrackWidth] = useState(0);
   const [markerWidth, setMarkerWidth] = useState(0);
-  const items = useFavorites();
+  const lang = useLanguage();
+  // Mock mode keeps the device list the sample cards save to; otherwise the
+  // places and events the user follows on the server.
+  const sampleItems = useFavorites();
+  const follows = useGetFollowsQuery(undefined, { skip: USE_MOCKS });
+  const serverItems = useMemo(
+    () => (follows.currentData || []).map(row => favoriteCard(row, lang)).filter(Boolean),
+    [follows.currentData, lang],
+  );
+  const items = USE_MOCKS ? sampleItems : serverItems;
+  const state = USE_MOCKS ? {} : loadProps(follows);
   const progress = Math.min(items.length, DREAM_GOAL) / DREAM_GOAL;
   const markerLeft = Math.min(
     Math.max(trackWidth * progress - markerWidth / 2, 0),
@@ -127,6 +156,13 @@ const FavoritesScreen = ({ navigation }) => {
   }, [items, query, t]);
 
   const openPlace = item => {
+    if (item.apiId != null) {
+      navigation.navigate(item.type === 'event' ? ROUT_NAMES.EVENT : ROUT_NAMES.BUSINESS, {
+        id: item.apiId,
+        name: item.title,
+      });
+      return;
+    }
     navigation.navigate('Services', {
       screen: 'AttractionDetail',
       params: {
@@ -141,7 +177,9 @@ const FavoritesScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <PageHeader title="Նախընտրածներ" onBack={() => navigation.goBack()} />
-      {items.length === 0 ? (
+      {items.length === 0 && (state.loading || state.error) ? (
+        <LoadState {...state} />
+      ) : items.length === 0 ? (
         <EmptyFavorites />
       ) : (
         <>
@@ -172,14 +210,18 @@ const FavoritesScreen = ({ navigation }) => {
             {visible.length === 0 ? (
               <EmptyFavorites />
             ) : (
-              visible.map(item => (
-                <FavoriteCard
-                  key={item.id}
-                  item={item}
-                  onOpen={() => openPlace(item)}
-                  onRemove={() => removeFavorite(item.id)}
-                />
-              ))
+              visible.map(item =>
+                item.apiId != null ? (
+                  <ServerFavoriteCard key={item.id} item={item} onOpen={() => openPlace(item)} />
+                ) : (
+                  <FavoriteCard
+                    key={item.id}
+                    item={item}
+                    onOpen={() => openPlace(item)}
+                    onRemove={() => removeFavorite(item.id)}
+                  />
+                ),
+              )
             )}
           </ScrollView>
         </>

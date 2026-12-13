@@ -1,0 +1,14 @@
+{
+  "id": 7,
+  "en": { "name": "Rock night", "description": "Live music" },
+  "hy": { "name": "Ռոք երեկո", "description": "Կենդանի երաժշտություն" },
+  "image": "uploads/events/7.jpg",
+  "start_date": "2026-12-15T19:00:00",
+  "end_date": "2026-12-15T23:00:00",
+  "address": "Event Hub",
+  "price": 15000,
+  "max_attendees": "200",
+  "place_id": 12,
+  "place": { "id": 12, "name": "Արմենիա հյուրանոց", "logo": "uploads/logo.png" },
+  "emotion_ids": [2, 4]
+}

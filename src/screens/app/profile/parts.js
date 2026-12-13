@@ -428,3 +428,27 @@ export const Field = ({
   </View>
   );
 };
+
+const SAVE_FAILED = 'Չհաջողվեց պահպանել';
+
+// The line under a failed save: the server's own message when it refused the
+// request (a wrong current password, a field it rejected), otherwise a plain
+// "couldn't save". 401/403 are session problems the form can't fix.
+export const saveErrorText = (error, t) => {
+  const status = error?.status;
+  const refused =
+    typeof status === 'number' && status >= 400 && status < 500 && status !== 401 && status !== 403;
+  return refused && error.message ? error.message : t(SAVE_FAILED);
+};
+
+// `error` is the normalized request error, or {} for a save the app couldn't
+// send at all (the server's lists aren't loaded).
+export const SaveError = ({ error, style }) => {
+  const t = useT();
+  if (!error) return null;
+  return (
+    <Text style={[styles.errorText, style]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      {saveErrorText(error, t)}
+    </Text>
+  );
+};

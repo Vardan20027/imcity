@@ -428,6 +428,11 @@ const styles = StyleSheet.create({
     borderRadius: normalize(18),
     gap: normalize(6),
   },
+  // Joined (see home's countChipActive).
+  countChipActive: {
+    borderColor: '#FF8700',
+    backgroundColor: '#FFF1E0',
+  },
   countLabel: {
     fontFamily: Fonts.arm.semi_bold,
     fontSize: normalize(10),
@@ -535,6 +540,23 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.arm.regular,
     fontSize: normalize(12),
     color: '#8E8C8C',
+  },
+  // The place page's tabs for a real place: section headings on the List
+  // tab, and the loading, empty and error states under the tabs.
+  sectionTitle: {
+    marginTop: normalize(20),
+    marginHorizontal: normalize(16),
+    fontFamily: Fonts.arm.semi_bold,
+    fontSize: normalize(18),
+    lineHeight: normalize(24),
+    color: COLORS.black[50],
+  },
+  tabState: {
+    marginTop: normalize(32),
+    minHeight: normalize(120),
+  },
+  eventSpacer: {
+    height: normalize(24),
   },
 });
 

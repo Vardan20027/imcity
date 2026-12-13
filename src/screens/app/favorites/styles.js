@@ -53,6 +53,10 @@ const styles = StyleSheet.create({
     paddingBottom: normalize(24),
     gap: normalize(24),
   },
+  // Unfollowed, until the list refetches.
+  cardRemoving: {
+    opacity: 0.5,
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'flex-start',

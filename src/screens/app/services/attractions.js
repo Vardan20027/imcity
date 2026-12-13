@@ -13,7 +13,7 @@ import {
   ShareButton,
   useEmotionFilter,
 } from './parts';
-import { useGetPlaceQuery, useGetPlacesInfiniteQuery } from '../../../state/api';
+import { searchParam, useGetPlaceQuery, useGetPlacesInfiniteQuery } from '../../../state/api';
 import { USE_MOCKS } from '../../../state/api/mocks';
 import { nearEnd, useDebounced, usePagedList } from '../../../state/api/paging';
 import { nameOf, numericId, recordOf, remoteImage } from '../../../state/reads/shape';
@@ -78,7 +78,7 @@ export const AttractionsScreen = () => {
   const route = useRoute();
   const categoryId = route.params?.categoryId;
   const [query, setQuery] = useState('');
-  const search = useDebounced(query.trim());
+  const search = searchParam(useDebounced(query));
   const { selectedIds, toggle } = useEmotionFilter();
   // Attractions are the places of the attractions category; the services
   // screen passes its id once /categories has answered.

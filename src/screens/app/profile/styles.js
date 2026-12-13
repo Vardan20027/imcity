@@ -459,6 +459,10 @@ const styles = StyleSheet.create({
     fontSize: normalize(10),
   },
 
+  // Answered, until the list refetches.
+  inviteCardBusy: {
+    opacity: 0.5,
+  },
   inviteCard: {
     flexDirection: 'row',
     gap: normalize(12),
@@ -1397,6 +1401,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  // Joined (see home's countChipActive).
+  joinChipActive: {
+    borderWidth: 1,
+    borderColor: '#FF8700',
+    backgroundColor: '#FFF1E0',
   },
   joinChip: {
     flexDirection: 'row',

@@ -492,4 +492,10 @@ export const PHRASES = {
     en: 'This version is no longer supported. Install the latest version.',
     ru: 'Эта версия больше не поддерживается. Установите последнюю версию.',
   },
+  // Browsing (Phase 2)
+  'Կիսվել էմոցիաներով': { en: 'Share your emotions', ru: 'Поделиться эмоциями' },
+  'Չի գտնվել': { en: 'Not found', ru: 'Не найдено' },
+  // Actions (Phase 3)
+  'Ձեզ հրավիրել է միջոցառման': { en: 'Invited you to an event', ru: 'Пригласил(а) вас на мероприятие' },
+  'Ավելացնել լուսանկար': { en: 'Add a photo', ru: 'Добавить фото' },
 };
