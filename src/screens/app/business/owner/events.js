@@ -1,17 +1,37 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, Image, TextInput, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MIcon from '../../../../components/svgs';
 import { normalize } from '../../../../assets/deviceInfo/normalize';
 import { EMOTIONS } from '../../../../constants/emotions/data';
 import { CONTACTS } from '../../profile/data';
-import { PageHeader, PrimaryButton, BottomSheet, SheetAction } from '../../profile/parts';
+import { PageHeader, PrimaryButton, BottomSheet, SheetAction, SaveError } from '../../profile/parts';
 import { PencilIcon, ShareIcon, TrashIcon } from '../../profile/icons';
 import { PinIcon } from '../icons';
 import { GALLERY, cycleAsset } from '../register/data';
 import { RegField } from '../register/parts';
 import { saveOwnerEvents, useOwnerEvents } from './store';
 import styles from './styles';
+import { useLanguage, useT } from '../../../../locales/useT';
+import CalendarModal from '../../../../components/calendar/calendarModal';
+import LoadState, { loadProps } from '../../../../components/loadState';
+import { TimeSheet } from '../register/parts';
+import { useEmotionChoices } from '../share';
+import { usePlaceEvents } from '../tabs';
+import {
+  useCreateEventMutation,
+  useDeleteEventMutation,
+  useGetEventGoingsInfiniteQuery,
+  useUpdateEventMutation,
+} from '../../../../state/api';
+import { countdown, formatDay, formatPrice, formatTime, mapEvent } from '../../../../state/api/content';
+import { eventDates, eventMissing } from '../../../../state/api/owner';
+import { nearEnd, usePagedList } from '../../../../state/api/paging';
+import { personOf } from '../../../../state/api/social';
+import { logActionError, useRequest } from '../../../../state/api/useActions';
+import { imageSource } from '../../../../state/reads/shape';
+import pickImage from '../../../../utils/pickImage';
+
 
 const NAMES = [
   'Անի Հովհաննիսյան',
@@ -28,7 +48,7 @@ const emotionStyle = (on, color) => [
   on && { backgroundColor: color, borderColor: color },
 ];
 
-export const EventPane = ({ navigation }) => {
+const LocalEventPane = ({ navigation }) => {
   const events = useOwnerEvents();
   return (
     <View>
@@ -60,7 +80,7 @@ export const EventPane = ({ navigation }) => {
   );
 };
 
-export const EventFormScreen = ({ navigation, route }) => {
+const LocalEventForm = ({ navigation, route }) => {
   const events = useOwnerEvents();
   const current = events.find(item => item.id === route.params?.id);
   const [cover, setCover] = useState(current?.cover || null);
@@ -157,7 +177,7 @@ export const EventFormScreen = ({ navigation, route }) => {
   );
 };
 
-export const EventDetailScreen = ({ navigation, route }) => {
+const LocalEventDetail = ({ navigation, route }) => {
   const events = useOwnerEvents();
   const event = events.find(item => item.id === route.params?.id);
   const [menu, setMenu] = useState(false);
@@ -248,7 +268,7 @@ export const EventDetailScreen = ({ navigation, route }) => {
   );
 };
 
-export const EventStatsScreen = ({ navigation, route }) => {
+const LocalEventStats = ({ navigation, route }) => {
   const events = useOwnerEvents();
   const event = events.find(item => item.id === route.params?.id);
   return (
@@ -273,7 +293,7 @@ export const EventStatsScreen = ({ navigation, route }) => {
   );
 };
 
-export const ParticipantsScreen = ({ navigation, route }) => {
+const LocalParticipants = ({ navigation, route }) => {
   const count = route.params?.count || '0';
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -290,3 +310,346 @@ export const ParticipantsScreen = ({ navigation, route }) => {
     </SafeAreaView>
   );
 };
+
+
+// ---- A server place's events (Phase 5) ----
+// The pane lists the place's events from /events?place_id=; the form sends
+// POST or PUT /events (multipart, state/api/owner.js); the detail deletes
+// with DELETE /events/{id}; participants are /events/{id}/goings. Every
+// write is silent and shows its error under its button.
+
+const cardOf = (event, lang) => ({
+  id: event.id,
+  apiId: event.id,
+  name: event.name,
+  date: formatDay(event.start, lang),
+  time: formatTime(event.start),
+  countdown: countdown(event.start, lang),
+  price: formatPrice(event.price),
+  location: event.address,
+  description: event.description,
+  cover: event.image,
+  event,
+});
+
+const ServerEventPane = ({ navigation, placeId }) => {
+  const lang = useLanguage();
+  const list = usePlaceEvents(placeId, true);
+  const events = useMemo(
+    () => list.items.map(item => mapEvent(item, lang)).filter(Boolean).map(event => cardOf(event, lang)),
+    [list.items, lang],
+  );
+  const state = loadProps(list);
+  return (
+    <View>
+      <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('OwnerEventForm', { placeId })}>
+        <Text style={styles.addBtnText}>Ավելացնել միջոցառում</Text>
+      </TouchableOpacity>
+      {events.map(item => (
+        <TouchableOpacity
+          key={item.id}
+          style={styles.card}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('OwnerEventDetail', { apiId: item.apiId, placeId, card: item })}
+        >
+          {item.cover ? <Image source={item.cover} style={styles.cover} /> : <View style={styles.cover} />}
+          <View style={styles.cardBody}>
+            <Text style={styles.title}>{item.name}</Text>
+            <Text style={styles.meta}>{[item.date, item.time, item.countdown].filter(Boolean).join(' · ')}</Text>
+            {item.price ? <Text style={styles.price}>{item.price}</Text> : null}
+          </View>
+        </TouchableOpacity>
+      ))}
+      {!events.length && (state.loading || state.error) ? <LoadState {...state} /> : null}
+      {!events.length && !state.loading && !state.error ? (
+        <Text style={styles.hint}>Միջոցառումներ դեռ չկան</Text>
+      ) : null}
+    </View>
+  );
+};
+
+const clockOf = value => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+};
+
+const ServerEventForm = ({ navigation, route }) => {
+  const t = useT();
+  const lang = useLanguage();
+  const { placeId } = route.params;
+  const current = route.params.card?.event || null;
+  const choices = useEmotionChoices();
+  const [cover, setCover] = useState(current?.image || null);
+  const [name, setName] = useState(current?.name || '');
+  const [day, setDay] = useState(current?.start ? new Date(current.start) : null);
+  const [start, setStart] = useState(clockOf(current?.start) || '19:00');
+  const [end, setEnd] = useState(clockOf(current?.end) || '22:00');
+  const [price, setPrice] = useState(current?.price == null ? '' : String(current.price));
+  const [address, setAddress] = useState(current?.address || '');
+  const [description, setDescription] = useState(current?.description || '');
+  const [picked, setPicked] = useState(() => new Set(current?.emotionIds || []));
+  const [calendar, setCalendar] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [createEvent] = useCreateEventMutation();
+  const [updateEvent] = useUpdateEventMutation();
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const toggle = id => {
+    setPicked(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < 3) next.add(id);
+      return next;
+    });
+  };
+
+  const draft = {
+    name,
+    description,
+    placeId,
+    address,
+    price,
+    cover,
+    emotionIds: choices.ready ? [...picked] : [],
+    ...eventDates(day, start, end),
+  };
+  const ready = !eventMissing(draft).length;
+
+  const save = async () => {
+    if (lock.current || !ready) return;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      if (current) await updateEvent({ id: current.id, ...draft }).unwrap();
+      else await createEvent(draft).unwrap();
+      navigation.goBack();
+    } catch (saveError) {
+      logActionError(current ? 'event update' : 'event create', saveError);
+      setError(saveError);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <PageHeader title={current ? 'Խմբագրել' : 'Ավելացնել միջոցառում'} onBack={() => navigation.goBack()} />
+      <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+        <TouchableOpacity
+          style={styles.hero}
+          onPress={async () => {
+            try {
+              const picture = await pickImage();
+              if (picture) setCover(picture);
+            } catch (pickError) {
+              logActionError('event cover pick', pickError);
+            }
+          }}
+        >
+          {cover ? <Image source={imageSource(cover)} style={styles.heroFill} /> : <Text style={styles.plus}>+</Text>}
+        </TouchableOpacity>
+        <View style={styles.block}>
+          {/* emotion_ids go only on create: the update DTO has none. */}
+          {current ? null : (
+            <>
+              <Text style={styles.label}>Էմոցիա</Text>
+              <View style={styles.emotions}>
+                {choices.list.map(item => {
+                  const on = picked.has(item.id);
+                  return (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={emotionStyle(on, item.backgroundColor)}
+                      onPress={() => toggle(item.id)}
+                      disabled={!choices.ready}
+                    >
+                      <MIcon name={item.icon} width={normalize(20)} height={normalize(20)} color={on ? item.color : '#7B7B7B'} />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
+          <RegField label="Անվանում" value={name} onChangeText={setName} />
+          <RegField
+            label="Ամսաթիվ"
+            value={day ? formatDay(day.toISOString(), lang) : ''}
+            placeholder="Ընտրել"
+            onPress={() => setCalendar(true)}
+          />
+          <RegField label="Ժամ" value={`${start} - ${end}`} onPress={() => setTimeOpen(true)} />
+          <RegField label="Գին" value={price} onChangeText={setPrice} keyboardType="numeric" />
+          <RegField label="Հասցե" value={address} onChangeText={setAddress} />
+          <Text style={styles.label}>Նկարագրություն</Text>
+          <View style={styles.area}>
+            <TextInput value={description} onChangeText={setDescription} multiline style={styles.areaInput} />
+          </View>
+          <SaveError error={error} />
+          <PrimaryButton label={t('Պահպանել')} disabled={!ready || busy} onPress={save} />
+        </View>
+      </ScrollView>
+      <CalendarModal
+        visible={calendar}
+        initialDate={day || undefined}
+        onClose={() => setCalendar(false)}
+        onConfirm={date => {
+          setDay(date);
+          setCalendar(false);
+        }}
+      />
+      <TimeSheet
+        visible={timeOpen}
+        start={start}
+        end={end}
+        onClose={() => setTimeOpen(false)}
+        onConfirm={(from, to) => {
+          setStart(from);
+          setEnd(to);
+          setTimeOpen(false);
+        }}
+      />
+    </SafeAreaView>
+  );
+};
+
+const useGoingTotal = eventId => {
+  const goings = useGetEventGoingsInfiniteQuery({ eventId }, { skip: !eventId });
+  const total = goings.data?.pages?.[0]?.meta?.total;
+  return total == null ? null : total;
+};
+
+const ServerEventDetail = ({ navigation, route }) => {
+  const { apiId, placeId, card } = route.params;
+  const [menu, setMenu] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [deleteEvent] = useDeleteEventMutation();
+  const remove = useRequest(deleteEvent, 'event delete');
+  const going = useGoingTotal(apiId);
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <PageHeader
+        title={card?.name || 'Միջոցառում'}
+        onBack={() => navigation.goBack()}
+        right={
+          <TouchableOpacity onPress={() => setMenu(true)}>
+            <Text style={styles.title}>•••</Text>
+          </TouchableOpacity>
+        }
+      />
+      <ScrollView>
+        {card?.cover ? <Image source={card.cover} style={styles.hero} /> : <View style={styles.hero} />}
+        <View style={styles.block}>
+          <View style={styles.pills}>
+            {card?.date ? (
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>{[card.date, card.time].filter(Boolean).join(' ')}</Text>
+              </View>
+            ) : null}
+            {card?.countdown ? (
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>{card.countdown}</Text>
+              </View>
+            ) : null}
+          </View>
+          {card?.description ? <Text style={styles.body}>{card.description}</Text> : null}
+          {card?.location ? (
+            <View style={styles.row}>
+              <PinIcon />
+              <Text style={styles.meta}>{card.location}</Text>
+            </View>
+          ) : null}
+          {card?.price ? <Text style={styles.price}>{card.price}</Text> : null}
+          <TouchableOpacity onPress={() => navigation.navigate('OwnerParticipants', { eventId: apiId })}>
+            <Text style={styles.label}>{['Մասնակիցներ', going].filter(value => value != null).join(' ')}</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+      <BottomSheet visible={menu} onClose={() => setMenu(false)}>
+        <SheetAction
+          icon={<PencilIcon />}
+          label="Խմբագրել"
+          onPress={() => {
+            setMenu(false);
+            navigation.navigate('OwnerEventForm', { placeId, card });
+          }}
+        />
+        <SheetAction
+          icon={<TrashIcon />}
+          label="Ջնջել"
+          danger
+          onPress={() => {
+            setMenu(false);
+            setConfirm(true);
+          }}
+        />
+      </BottomSheet>
+      <BottomSheet visible={confirm} onClose={() => setConfirm(false)}>
+        <Text style={styles.sheetText}>Ջնջե՞լ իրադարձությունը: Այս գործողությունը հնարավոր չի լինի հետարկել:</Text>
+        <View style={styles.gap} />
+        <SaveError error={remove.error} />
+        <PrimaryButton
+          label="Ջնջել"
+          disabled={remove.busy}
+          onPress={async () => {
+            if (await remove.run(apiId)) {
+              setConfirm(false);
+              navigation.goBack();
+            }
+          }}
+        />
+      </BottomSheet>
+    </SafeAreaView>
+  );
+};
+
+// Who is going, from /events/{id}/goings: each row's user (or the row).
+const ServerParticipants = ({ navigation, route }) => {
+  const { eventId } = route.params;
+  const list = usePagedList(useGetEventGoingsInfiniteQuery, { eventId }, {});
+  const people = useMemo(
+    () => list.items.map(row => personOf(row?.user && typeof row.user === 'object' ? row.user : row)).filter(Boolean),
+    [list.items],
+  );
+  const total = list.data?.pages?.[0]?.meta?.total;
+  const state = loadProps(list);
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <PageHeader title="Մասնակիցներ" onBack={() => navigation.goBack()} />
+      {total != null ? <Text style={[styles.hint, styles.pad]}>{total} մասնակից</Text> : null}
+      <ScrollView
+        contentContainerStyle={styles.pad}
+        onScroll={event => nearEnd(event) && list.loadMore()}
+        scrollEventThrottle={200}
+      >
+        {people.map(person => (
+          <View key={person.apiId} style={styles.statLine}>
+            {person.avatar ? <Image source={person.avatar} style={styles.avatar} /> : <View style={styles.avatar} />}
+            <Text style={styles.personName}>{person.name}</Text>
+          </View>
+        ))}
+        {!people.length ? <LoadState {...state} emptyTitle="Մասնակիցներ դեռ չկան" /> : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+export const EventPane = ({ navigation, placeId }) =>
+  placeId ? <ServerEventPane navigation={navigation} placeId={placeId} /> : <LocalEventPane navigation={navigation} />;
+
+export const EventFormScreen = props =>
+  props.route.params?.placeId ? <ServerEventForm {...props} /> : <LocalEventForm {...props} />;
+
+export const EventDetailScreen = props =>
+  props.route.params?.apiId ? <ServerEventDetail {...props} /> : <LocalEventDetail {...props} />;
+
+// Stats for a server event aren't in the API: only the sample has them.
+export const EventStatsScreen = props => <LocalEventStats {...props} />;
+
+export const ParticipantsScreen = props =>
+  props.route.params?.eventId ? <ServerParticipants {...props} /> : <LocalParticipants {...props} />;

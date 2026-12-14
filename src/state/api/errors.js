@@ -25,9 +25,11 @@ export const normalizeError = error => {
       : {};
   let status = response?.status;
   if (status == null) status = error?.code === 'ECONNABORTED' ? 'TIMEOUT' : 'FETCH_ERROR';
+  // A proxy's HTML page (nginx's 413, a 502) is no message to show.
+  const plain = typeof body === 'string' && !/^\s*</.test(body) ? body : '';
   const message =
     textOf(raw) ||
-    (typeof body === 'string' ? body : '') ||
+    plain ||
     textOf(body?.error) ||
     error?.message ||
     'Request failed';

@@ -99,6 +99,10 @@ const Tabs = () => {
         tabBarActiveBackgroundColor: 'transparent',
         tabBarInactiveBackgroundColor: 'transparent',
         animation: 'none',
+        // A tab icon always opens that tab's own page. Without this, a tab
+        // with its own stack (Services, Profile) reopened the last screen
+        // left open there (Messages, a category list...).
+        popToTopOnBlur: true,
         tabBarStyle: barStyle,
         tabBarItemStyle: {
           height: normalize(44),

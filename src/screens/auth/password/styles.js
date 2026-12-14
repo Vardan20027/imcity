@@ -36,6 +36,10 @@ const styles = StyleSheet.create({
     fontSize: normalize(15),
     color: COLORS.textPrimary,
   },
+  buttonError: {
+    textAlign: 'center',
+    marginTop: normalize(8),
+  },
   inputInvalid: {
     borderColor: COLORS.pink,
   },

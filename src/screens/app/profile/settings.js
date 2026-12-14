@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Image, TextInput, ScrollView } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
+import { LOGO_OPTIONS } from '../../../utils/pickImage';
 import MIcon from '../../../components/svgs';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { normalize } from '../../../assets/deviceInfo/normalize';
@@ -111,7 +112,9 @@ const formatDate = date => {
 
 export const SettingsScreen = ({ navigation }) => {
   const user = useProfile();
-  const created = useCreatedBusiness();
+  // An owner is someone with a place on the server (user.placeId, which
+  // survives a restart) or one just created on this device.
+  const created = useCreatedBusiness() || user.placeId != null;
   const [businessOpen, setBusinessOpen] = useState(false);
 
   return (
@@ -271,7 +274,7 @@ export const EditProfileScreen = ({ navigation }) => {
     setPhotoOpen(false);
     setTimeout(async () => {
       try {
-        const picked = await launch({ mediaType: 'photo', selectionLimit: 1, quality: 0.8 });
+        const picked = await launch({ mediaType: 'photo', selectionLimit: 1, ...LOGO_OPTIONS });
         const asset = picked.assets?.[0];
         if (!asset?.uri) return;
         setError(null);

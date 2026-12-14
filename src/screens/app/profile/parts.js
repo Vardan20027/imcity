@@ -316,9 +316,11 @@ export const CenterCard = ({ visible, onClose, children }) => {
   );
 };
 
-const barFill = (value, color) => [
+// Bars are scaled to the largest value (at least 40, the sample scale), so
+// server counts above 40 still fit the track.
+const barFill = (value, color, top) => [
   styles.barFill,
-  { width: `${(value / 40) * 100}%`, backgroundColor: color },
+  { width: `${(Number(value) / top) * 100}%`, backgroundColor: color },
 ];
 
 export const EmotionSheet = ({ visible, onClose, score = '', emotions }) => {
@@ -326,6 +328,7 @@ export const EmotionSheet = ({ visible, onClose, score = '', emotions }) => {
   const bars = (Array.isArray(emotions) ? emotions : []).filter(
     item => item.value != null && item.value !== '',
   );
+  const top = Math.max(40, ...bars.map(bar => Number(bar.value) || 0));
   return (
   <BottomSheet visible={visible} onClose={onClose}>
     <View style={styles.emotionHead}>
@@ -341,7 +344,7 @@ export const EmotionSheet = ({ visible, onClose, score = '', emotions }) => {
       <View key={bar.id} style={styles.barRow}>
         <MIcon name={bar.icon} width={normalize(18)} height={normalize(18)} color={bar.color} />
         <View style={styles.barTrack}>
-          <View style={barFill(bar.value, bar.color)} />
+          <View style={barFill(bar.value, bar.color, top)} />
         </View>
         <Text style={styles.barValue}>{bar.value ?? ''}</Text>
       </View>
@@ -436,6 +439,8 @@ const SAVE_FAILED = 'Չհաջողվեց պահպանել';
 // "couldn't save". 401/403 are session problems the form can't fix.
 export const saveErrorText = (error, t) => {
   const status = error?.status;
+  // nginx refuses uploads over its size limit before the app server sees them.
+  if (status === 413) return t('Լուսանկարը չափազանց մեծ է');
   const refused =
     typeof status === 'number' && status >= 400 && status < 500 && status !== 401 && status !== 403;
   return refused && error.message ? error.message : t(SAVE_FAILED);

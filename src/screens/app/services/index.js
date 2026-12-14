@@ -18,6 +18,8 @@ import { nameOf } from '../../../state/reads/shape';
 import { toPhrase } from '../../../locales/catalog';
 import { useT } from '../../../locales/useT';
 import styles from './styles';
+import NotificationBell from '../../../components/notificationBell';
+import { useProfile } from '../profile/data';
 
 const Stack = createNativeStackNavigator();
 
@@ -62,7 +64,11 @@ const countLabel = (count, mock) => {
 
 const ServicesHome = ({ navigation }) => {
   const t = useT();
-  const [city, setCity] = useState('Երևան');
+  const user = useProfile();
+  // The profile's city until the user picks one here. Derived, not copied
+  // into state, so it follows the profile once that loads.
+  const [pickedCity, setCity] = useState(null);
+  const city = pickedCity || toPhrase(user.city) || 'Երևան';
   const [cityOpen, setCityOpen] = useState(false);
   const [query, setQuery] = useState('');
   const { data: remoteCategories } = useGetCategoriesQuery();
@@ -138,13 +144,7 @@ const ServicesHome = ({ navigation }) => {
             height={normalize(16)}
           />
         </TouchableOpacity>
-        <MIcon
-          name={ICON_NAMES.NOTIFICATION}
-          width={normalize(24)}
-          height={normalize(24)}
-          onPress={onNotifications}
-          activeOpacity={0.7}
-        />
+        <NotificationBell onPress={onNotifications} />
       </View>
       <SearchField value={query} onChangeText={setQuery} />
       <ScrollView

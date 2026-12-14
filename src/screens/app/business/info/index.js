@@ -31,26 +31,25 @@ import {
   WebIcon,
 } from '../icons';
 import { MailIcon, MenuIcon, PencilIcon, ShareIcon, SparkleIcon as SparkleMark, TrashIcon, BellIcon } from '../../profile/icons';
-import { BottomSheet, PageHeader, PrimaryButton, SheetAction } from '../../profile/parts';
+import { BottomSheet, PageHeader, PrimaryButton, SaveError, SheetAction } from '../../profile/parts';
 import { ROUT_NAMES } from '../../../../constants/rout';
 import { P } from '../../profile/routes';
 import { saveCreatedBusiness, setPromoted } from '../register/store';
 import { listenMapPick } from '../mapPick';
-import { COVERS, LOGOS, cycleAsset } from '../register/data';
 import { CategorySheet, CenterCamera, RegField, RoundButton } from '../register/parts';
 import { NOTES, PROMO_POINTS, useBusinessPage } from './data';
 import { imageSource, numericId } from '../../../../state/reads/shape';
 import {
   deleteGalleryRequest,
   deletePlaceRequest,
-  fileFromAsset,
-  placeBody,
   saveWorkingTimesRequest,
   updatePlaceRequest,
   uploadGalleryRequest,
-  workingTimesBody,
 } from '../api';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { useGetCategoriesQuery } from '../../../../state/api';
+import { logActionError } from '../../../../state/api/useActions';
+import pickImage, { LOGO_OPTIONS } from '../../../../utils/pickImage';
+
 import SettingsNavigator from '../settings';
 import { OwnerEmotionPeopleScreen, OwnerEmotionsScreen } from '../emotions';
 import {
@@ -103,6 +102,8 @@ const InfoLine = ({ icon, text, textStyle, onPress }) =>
 
 const OwnerInfoScreen = ({ navigation }) => {
   const business = useBusinessPage();
+  // A place on the server: its events and items come from the API.
+  const ownedId = business.sample ? null : numericId(business.placeId || business.id);
   const [tab, setTab] = useState('info');
   const [expanded, setExpanded] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -123,14 +124,22 @@ const OwnerInfoScreen = ({ navigation }) => {
     }).catch(() => {});
   };
 
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   const remove = async () => {
+    if (deleting) return;
     const id = numericId(business.id || business.placeId);
     if (id) {
+      setDeleting(true);
+      setDeleteError(null);
       try {
         await deletePlaceRequest(id);
       } catch (error) {
-        console.error('Failed to delete place:', error);
+        logActionError('place delete', error);
+        setDeleteError(error);
         return;
+      } finally {
+        setDeleting(false);
       }
     }
     saveCreatedBusiness(null);
@@ -361,8 +370,8 @@ const OwnerInfoScreen = ({ navigation }) => {
             <Text style={styles.empty}>Լուսանկարներ դեռ չկան</Text>
           )
         ) : null}
-        {tab === 'event' ? <EventPane navigation={navigation} /> : null}
-        {tab === 'list' ? <ListPane navigation={navigation} /> : null}
+        {tab === 'event' ? <EventPane navigation={navigation} placeId={ownedId} /> : null}
+        {tab === 'list' ? <ListPane navigation={navigation} placeId={ownedId} /> : null}
       </ScrollView>
       <BottomSheet visible={menu} onClose={() => setMenu(false)}>
         <SheetAction
@@ -405,7 +414,8 @@ const OwnerInfoScreen = ({ navigation }) => {
           Վստահ եք, որ ցանկանում եք ջնջել ձեր բիզնես էջը? Ձեր տվյալները հնարավոր չի լինի վերականգնել:
         </Text>
         <View style={styles.sheetGap} />
-        <PrimaryButton label="Ջնջել" onPress={remove} />
+        <SaveError error={deleteError} />
+        <PrimaryButton label="Ջնջել" onPress={remove} disabled={deleting} />
       </BottomSheet>
     </SafeAreaView>
   );
@@ -462,7 +472,7 @@ const PhotoScreen = ({ navigation, route }) => {
               try {
                 await deleteGalleryRequest({ placeId, imageId: photo.id });
               } catch (error) {
-                console.error('Failed to delete gallery image:', error);
+                logActionError('gallery delete', error);
                 return;
               }
             }
@@ -488,6 +498,19 @@ const EditScreen = ({ navigation }) => {
     emails: business.emails.length ? business.emails : [''],
   });
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const [subOpen, setSubOpen] = useState(false);
+  const { data: categories } = useGetCategoriesQuery();
+  const chosen = (categories || []).find(item => String(item.id) === String(draft.categoryId));
+  const subCategories = chosen?.subCategories || [];
+  // A server place's `category` is its sub-category's name when it has one
+  // (mapPlace, for the visitor page); this field shows the category itself.
+  const categoryName = chosen?.name || draft.category;
+  const subCategory =
+    draft.subCategory ||
+    subCategories.find(item => String(item.id) === String(draft.subCategoryId))?.name ||
+    '';
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
   const patch = next => setDraft(current => ({ ...current, ...next }));
 
   useEffect(() => listenMapPick(location => setDraft(current => ({ ...current, location }))), []);
@@ -499,15 +522,20 @@ const EditScreen = ({ navigation }) => {
     };
     const id = numericId(next.id || next.placeId);
     if (id) {
+      if (saving) return;
+      setSaving(true);
+      setError(null);
       try {
-        await updatePlaceRequest({ id, ...placeBody(next) });
-        const times = workingTimesBody(next);
-        if (times.hours || times.working_times.length) {
-          await saveWorkingTimesRequest({ id, ...times });
-        }
-      } catch (error) {
-        console.error('Failed to update place:', error);
+        await updatePlaceRequest({ id, ...next });
+        // Only the day-and-time rows can be sent; the free-text hours field
+        // here has no server shape and stays on the device.
+        await saveWorkingTimesRequest({ id, schedules: next.schedules });
+      } catch (saveError) {
+        logActionError('place update', saveError);
+        setError(saveError);
         return;
+      } finally {
+        setSaving(false);
       }
     }
     saveCreatedBusiness(next);
@@ -516,8 +544,7 @@ const EditScreen = ({ navigation }) => {
 
   const addPhoto = async () => {
     try {
-      const result = await launchImageLibrary({ mediaType: 'photo', selectionLimit: 1 });
-      const file = fileFromAsset(result.assets?.[0]);
+      const file = await pickImage();
       if (!file) return;
       const id = numericId(draft.id || draft.placeId);
       if (id) {
@@ -526,8 +553,9 @@ const EditScreen = ({ navigation }) => {
         return;
       }
       patch({ photos: [...draft.photos, file] });
-    } catch (error) {
-      console.error('Failed to upload gallery image:', error);
+    } catch (photoError) {
+      logActionError('gallery upload', photoError);
+      setError(photoError);
     }
   };
 
@@ -537,8 +565,9 @@ const EditScreen = ({ navigation }) => {
     if (id && photo?.id) {
       try {
         await deleteGalleryRequest({ placeId: id, imageId: photo.id });
-      } catch (error) {
-        console.error('Failed to delete gallery image:', error);
+      } catch (photoError) {
+        logActionError('gallery delete', photoError);
+        setError(photoError);
         return;
       }
     }
@@ -551,21 +580,36 @@ const EditScreen = ({ navigation }) => {
         title="Խմբագրել"
         onBack={() => navigation.goBack()}
         right={
-          <TouchableOpacity onPress={save}>
+          <TouchableOpacity onPress={save} disabled={saving}>
             <Text style={styles.save}>Պահպանել</Text>
           </TouchableOpacity>
         }
       />
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <SaveError error={error} />
         <TouchableOpacity
           style={styles.editCover}
-          onPress={() => patch({ cover: cycleAsset(draft.cover, COVERS) })}
+          onPress={async () => {
+            try {
+              const cover = await pickImage();
+              if (cover) patch({ cover });
+            } catch (pickError) {
+              logActionError('cover pick', pickError);
+            }
+          }}
         >
           {draft.cover ? <Image source={imageSource(draft.cover)} style={styles.coverImage} /> : <CenterCamera />}
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.editLogo}
-          onPress={() => patch({ logo: cycleAsset(draft.logo, LOGOS) })}
+          onPress={async () => {
+            try {
+              const logo = await pickImage(LOGO_OPTIONS);
+              if (logo) patch({ logo });
+            } catch (pickError) {
+              logActionError('logo pick', pickError);
+            }
+          }}
         >
           <View style={styles.logoCircle}>
             {draft.logo ? (
@@ -588,10 +632,18 @@ const EditScreen = ({ navigation }) => {
         />
         <RegField
           label="Կատեգորիա"
-          value={draft.category}
+          value={categoryName}
           placeholder="Ընտրել"
           onPress={() => setCategoryOpen(true)}
         />
+        {subCategories.length ? (
+          <RegField
+            label="Ենթակատեգորիա"
+            value={subCategory}
+            placeholder="Ընտրել"
+            onPress={() => setSubOpen(true)}
+          />
+        ) : null}
         <View style={styles.area}>
           <Text style={styles.areaLabel}>Նկարագրություն</Text>
           <TextInput
@@ -668,11 +720,29 @@ const EditScreen = ({ navigation }) => {
       </ScrollView>
       <CategorySheet
         visible={categoryOpen}
-        value={draft.category}
+        items={categories || []}
+        value={draft.categoryId}
         onClose={() => setCategoryOpen(false)}
-        onSelect={category => {
-          patch({ category, caption: category });
+        onSelect={item => {
+          const keep = String(item.id) === String(draft.categoryId);
+          patch({
+            category: item.name,
+            caption: item.name,
+            categoryId: item.id,
+            ...(keep ? {} : { subCategory: '', subCategoryId: null }),
+          });
           setCategoryOpen(false);
+        }}
+      />
+      <CategorySheet
+        visible={subOpen}
+        items={subCategories}
+        value={draft.subCategoryId}
+        onClose={() => setSubOpen(false)}
+        onSelect={item => {
+          const same = item.id === draft.subCategoryId;
+          patch({ subCategory: same ? '' : item.name, subCategoryId: same ? null : item.id });
+          setSubOpen(false);
         }}
       />
     </SafeAreaView>

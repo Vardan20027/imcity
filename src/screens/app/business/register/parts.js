@@ -122,6 +122,7 @@ export const RegScreen = ({
   label = 'Հաջորդը',
   onPress,
   disabled,
+  error,
   scroll = true,
 }) => {
   const insets = useSafeAreaInsets();
@@ -147,6 +148,7 @@ export const RegScreen = ({
         {step ? <StepHeader step={step} onBack={onBack} /> : null}
         {body}
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, normalize(16)) }]}>
+          {error}
           <PrimaryButton label={label} onPress={onPress} disabled={disabled} />
         </View>
       </KeyboardAvoidingView>
@@ -274,10 +276,13 @@ const AddBox = ({ on }) => (
   </View>
 );
 
-export const CategorySheet = ({ visible, value, onClose, onSelect }) => {
+// A searchable pick list. `items` are the server's rows ({ id, name }:
+// categories, cities); without them, the sample category names.
+export const CategorySheet = ({ visible, value, onClose, onSelect, items: rows }) => {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
-  const items = q ? CATEGORIES.filter(item => item.toLowerCase().includes(q)) : CATEGORIES;
+  const all = rows || CATEGORIES.map(name => ({ id: name, name }));
+  const items = q ? all.filter(item => item.name.toLowerCase().includes(q)) : all;
 
   useEffect(() => {
     if (!visible) {
@@ -291,12 +296,12 @@ export const CategorySheet = ({ visible, value, onClose, onSelect }) => {
       <ScrollView style={styles.sheetList} keyboardShouldPersistTaps="handled">
         {items.map(item => (
           <TouchableOpacity
-            key={item}
+            key={String(item.id)}
             style={styles.categoryRow}
-            onPress={() => onSelect(item)}
+            onPress={() => onSelect(rows ? item : item.name)}
           >
-            <Text style={styles.categoryText}>{item}</Text>
-            <AddBox on={value === item} />
+            <Text style={styles.categoryText}>{item.name}</Text>
+            <AddBox on={rows ? value === item.id : value === item.name} />
           </TouchableOpacity>
         ))}
       </ScrollView>

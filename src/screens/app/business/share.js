@@ -5,6 +5,7 @@ import MIcon from '../../../components/svgs';
 import { normalize } from '../../../assets/deviceInfo/normalize';
 import { EMOTIONS } from '../../../constants/emotions/data';
 import { launchImageLibrary } from 'react-native-image-picker';
+import { PHOTO_OPTIONS } from '../../../utils/pickImage';
 import { PageHeader, PrimaryButton, SaveError, SuccessModal, ToggleRow } from '../profile/parts';
 import { GALLERY, cycleAsset } from './register/data';
 import { useCreateReviewMutation, useGetEmotionsQuery } from '../../../state/api';
@@ -23,7 +24,9 @@ const emotionStyle = (on, color) => [
 // The server's emotions in the built-in look, matched by position as in the
 // settings Emotions screen. Until they load the built-in set shows, and
 // can't be sent: only the server's ids are known to it.
-const useEmotionChoices = () => {
+// The server's emotions with the app's icons, matched by position (the
+// server sends no icon names that match ours).
+export const useEmotionChoices = () => {
   const { data } = useGetEmotionsQuery();
   if (!data?.length) return { list: EMOTIONS, ready: false };
   return {
@@ -64,7 +67,7 @@ const ShareEmotionsScreen = ({ navigation, route }) => {
       return;
     }
     try {
-      const result = await launchImageLibrary({ mediaType: 'photo', selectionLimit: 1 });
+      const result = await launchImageLibrary(PHOTO_OPTIONS);
       const asset = result.assets?.[0];
       if (asset?.uri) setExtra({ uri: asset.uri, type: asset.type, fileName: asset.fileName });
     } catch (pickError) {

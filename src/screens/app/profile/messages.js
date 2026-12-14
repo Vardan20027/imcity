@@ -5,14 +5,10 @@ import MIcon from '../../../components/svgs';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { normalize } from '../../../assets/deviceInfo/normalize';
 import { ROUT_NAMES } from '../../../constants/rout';
-import {
-  useAcceptInvitationMutation,
-  useGetInvitationsQuery,
-  useRejectInvitationMutation,
-} from '../../../state/api';
+import { useGetInvitationsQuery } from '../../../state/api';
 import { mapInvitation, pendingInvitations } from '../../../state/api/actions';
 import { formatDay } from '../../../state/api/content';
-import { logActionError } from '../../../state/api/useActions';
+import { useInviteAnswer } from '../../../state/api/useActions';
 import LoadState, { loadProps } from '../../../components/loadState';
 import { useLanguage, useT } from '../../../locales/useT';
 import { EmptyList, PageHeader, SaveError, SearchField, SegmentTabs } from './parts';
@@ -25,24 +21,7 @@ import styles from './styles';
 const InviteCard = ({ item, onOpen }) => {
   const t = useT();
   const lang = useLanguage();
-  const [accept] = useAcceptInvitationMutation();
-  const [reject] = useRejectInvitationMutation();
-  const [busy, setBusy] = useState(null);
-  const [answered, setAnswered] = useState(false);
-  const [error, setError] = useState(null);
-  const answer = async (kind, send) => {
-    if (busy) return;
-    setBusy(kind);
-    setError(null);
-    try {
-      await send(item.id).unwrap();
-      setAnswered(true);
-    } catch (answerError) {
-      logActionError(`invitation ${kind}`, answerError);
-      setError(answerError);
-      setBusy(null);
-    }
-  };
+  const { accept, reject, busy, error, answered } = useInviteAnswer(item.id);
   if (answered) return null;
   return (
     <View style={[styles.inviteCard, busy && styles.inviteCardBusy]}>
@@ -67,15 +46,15 @@ const InviteCard = ({ item, onOpen }) => {
         <View style={styles.inviteActions}>
           <TouchableOpacity
             style={styles.acceptBtn}
-            disabled={Boolean(busy)}
-            onPress={() => answer('accept', accept)}
+            disabled={busy}
+            onPress={accept}
           >
             <Text style={styles.acceptText}>{t('Ընդունել')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.rejectBtn}
-            disabled={Boolean(busy)}
-            onPress={() => answer('reject', reject)}
+            disabled={busy}
+            onPress={reject}
           >
             <Text style={styles.rejectText}>{t('Մերժել')}</Text>
           </TouchableOpacity>

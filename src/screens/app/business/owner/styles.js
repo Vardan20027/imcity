@@ -189,6 +189,9 @@ const styles = StyleSheet.create({
     fontSize: normalize(16),
     color: COLORS.black[50],
   },
+  groupTitle: {
+    marginHorizontal: normalize(16),
+  },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',

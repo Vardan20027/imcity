@@ -17,6 +17,7 @@ import {
 import { EmotionSheet, MemoryGrid, Screen, StatRow } from './parts';
 import { P } from './routes';
 import styles from './styles';
+import NotificationBell from '../../../components/notificationBell';
 import { formatBirthday } from '../../../utils/birthday';
 import { useT } from '../../../locales/useT';
 import HeroGlow from '../../../components/heroGlow';
@@ -29,10 +30,14 @@ const Pill = ({ style, onPress, children }) => (
   </TouchableOpacity>
 );
 
-const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, added }) => {
+const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, addError, added }) => {
   const t = useT();
   const [emotions, setEmotions] = useState(false);
-  const memories = isOwn ? user.memories || [] : MEMORIES;
+  // A real person (apiId) shows only what the server gave, never samples:
+  // no sample memories, and no chat or contacts pills (chat is sample
+  // messages, and their contacts can't be read).
+  const isPerson = !isOwn && user.apiId != null;
+  const memories = isOwn || isPerson ? user.memories || [] : MEMORIES;
   const hasStats = [user.fire, user.leaf, user.heart].some(value => value !== '' && value != null);
 
   return (
@@ -58,16 +63,11 @@ const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, added }) => {
         <View style={[styles.topSide, styles.topSideRight]}>
           {isOwn ? (
             <>
-              <TouchableOpacity
+              <NotificationBell
+                size={22}
                 style={styles.iconBtn}
                 onPress={() => navigation.navigate(ROUT_NAMES.NOTIFICATIONS)}
-              >
-                <MIcon
-                  name={ICON_NAMES.NOTIFICATION}
-                  width={normalize(22)}
-                  height={normalize(22)}
-                />
-              </TouchableOpacity>
+              />
               <TouchableOpacity style={styles.iconBtn} onPress={onMenu}>
                 <MenuIcon />
               </TouchableOpacity>
@@ -90,27 +90,32 @@ const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, added }) => {
             <SparkleIcon size={14} />
             {user.score ? <Text style={styles.pillText}>{user.score}</Text> : null}
           </Pill>
-          <Pill
-            style={styles.pillChat}
-            onPress={() => navigation.navigate(isOwn ? P.MESSAGES : P.CHAT, { user })}
-          >
-            <ChatBubbleIcon />
-            {user.unreadChats ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{user.unreadChats}</Text>
-              </View>
-            ) : null}
-          </Pill>
-          <Pill style={styles.pillPeople} onPress={() => navigation.navigate(P.CONTACTS)}>
-            <PeopleIcon />
-            {user.contacts ? <Text style={styles.pillText}>{user.contacts}</Text> : null}
-          </Pill>
-          {!isOwn ? (
+          {isPerson ? null : (
+            <Pill
+              style={styles.pillChat}
+              onPress={() => navigation.navigate(isOwn ? P.MESSAGES : P.CHAT, { user })}
+            >
+              <ChatBubbleIcon />
+              {user.unreadChats ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{user.unreadChats}</Text>
+                </View>
+              ) : null}
+            </Pill>
+          )}
+          {isPerson ? null : (
+            <Pill style={styles.pillPeople} onPress={() => navigation.navigate(P.CONTACTS)}>
+              <PeopleIcon />
+              {user.contacts ? <Text style={styles.pillText}>{user.contacts}</Text> : null}
+            </Pill>
+          )}
+          {!isOwn && onAdd ? (
             <Pill style={styles.pillAdd} onPress={onAdd}>
               <PersonAddIcon />
             </Pill>
           ) : null}
         </View>
+        {addError}
         {/* Figma shows the city on a friend's page (4528:53290), not on your own (4508:48103). */}
         {!isOwn && user.city ? (
           <View style={styles.cityRow}>

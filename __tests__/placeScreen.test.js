@@ -12,6 +12,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }) => children,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('../src/assets/deviceInfo', () => ({
   deviceInfo: { ios: true, deviceWidth: 390, deviceHeight: 844, hasNotch: false },
@@ -77,4 +78,19 @@ test('a place shows its own data, its emotion totals and an empty gallery', asyn
 
   expect(shown).toEqual(expect.arrayContaining(['Արմենիա հյուրանոց', 'Հյուրանոցներ', '5', 'Առայժմ տվյալներ չկան']));
   expect(shown.join(' ')).not.toMatch(/2,500|1500|720|Շաբաթական/);
+});
+
+test('the emotion totals open the count for each emotion', async () => {
+  api.useGetPlaceDetailQuery.mockReturnValue({ isSuccess: true, currentData: place });
+  const renderer = await render();
+  expect(texts(renderer)).not.toContain('Էմոցիաներ');
+
+  await ReactTestRenderer.act(async () => {
+    renderer.root.findByProps({ testID: 'place-emotion-totals' }).props.onPress();
+  });
+
+  // The sheet's title and the server's count for emotion 2.
+  const shown = texts(renderer);
+  expect(shown).toContain('Էմոցիաներ');
+  expect(shown.filter(text => text === '5')).toHaveLength(2);
 });

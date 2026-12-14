@@ -1,76 +1,35 @@
+// The owner's place writes for the business info screens, as plain async
+// functions over the RTK Query mutations (silent; bodies in
+// state/api/owner.js). Each throws the normalized error for the screen to
+// show under its button.
 import dispatch from '../../../utils/dispatch/dispatch';
-import {
-  createPlace,
-  deleteGalleryImage,
-  deletePlace,
-  saveWorkingTimes,
-  updatePlace,
-  updateWorkingTime,
-  uploadGallery,
-} from '../../../state/reads/operations';
-import { asList, mapGalleryPhoto, recordOf } from '../../../state/reads/shape';
-import { invalidate } from '../../../state/api';
+import { api } from '../../../state/api';
+import { workingTimesBody } from '../../../state/api/owner';
+import { asList, mapGalleryPhoto } from '../../../state/reads/shape';
+import { DAYS } from './register/data';
 
-// Every write here changes a place or its gallery: cached reads of those
-// refetch.
-const run = async (action, payload) => {
-  const response = await dispatch(action(payload)).unwrap();
-  dispatch(invalidate(['Place', 'Gallery']));
-  return response;
+const send = (endpoint, arg) => dispatch(api.endpoints[endpoint].initiate(arg)).unwrap();
+
+// `draft` in the form's shape (name, description, categoryId, cityId, phone,
+// emails, website, cover, logo); only what's set is sent.
+export const updatePlaceRequest = ({ id, ...draft }) => send('updatePlace', { id, ...draft });
+
+export const deletePlaceRequest = id => send('deletePlace', id);
+
+// Resolves without a request when no row has days and times.
+export const saveWorkingTimesRequest = async ({ id, schedules }) => {
+  const body = workingTimesBody(schedules, DAYS);
+  if (!body.working_times.length) return null;
+  return send('savePlaceHours', { id, body });
 };
 
-export const placeBody = source => ({
-  name: typeof source.name === 'string' ? source.name.trim() : source.name,
-  handle: source.handle,
-  username: String(source.handle || '').replace(/^@/, ''),
-  category: source.category,
-  description: source.description,
-  phone: typeof source.phone === 'string' ? source.phone.trim() : source.phone,
-  website: typeof source.website === 'string' ? source.website.trim() : source.website,
-  emails: source.emails,
-  location: source.location,
-  address: source.location,
-});
-
-export const workingTimesBody = source => ({
-  hours: source.hours,
-  working_times: (source.schedules || [])
-    .filter(row => row?.days?.length)
-    .map(row => ({
-      id: row.id,
-      days: row.days,
-      start: row.start,
-      end: row.end,
-    })),
-});
-
-export const createdPlaceId = payload => recordOf(payload)?.id || payload?.id;
-
-export const createPlaceRequest = payload => run(createPlace, payload);
-
-export const updatePlaceRequest = payload => run(updatePlace, payload);
-
-export const deletePlaceRequest = id => run(deletePlace, id);
-
-export const saveWorkingTimesRequest = payload => run(saveWorkingTimes, payload);
-
-export const updateWorkingTimeRequest = payload => run(updateWorkingTime, payload);
-
 export const uploadGalleryRequest = async ({ placeId, files }) => {
-  const response = await run(uploadGallery, { placeId, files });
+  const response = await send('uploadPlaceGallery', { placeId, files });
   const photos = asList(response).map(mapGalleryPhoto).filter(Boolean);
   return photos.length ? photos : null;
 };
 
-export const deleteGalleryRequest = payload => run(deleteGalleryImage, payload);
+export const deleteGalleryRequest = ({ placeId, imageId }) =>
+  send('deletePlaceGalleryImage', { placeId, imageId });
 
-export const fileFromAsset = asset =>
-  asset?.uri
-    ? {
-        uri: asset.uri,
-        type: asset.type || 'image/jpeg',
-        fileName: asset.fileName || 'photo.jpg',
-      }
-    : null;
-
-export const uploadable = file => Boolean(file?.uri && !file.id);
+export { fileFromAsset } from '../../../state/api/owner';

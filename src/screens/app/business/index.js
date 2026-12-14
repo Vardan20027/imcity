@@ -61,6 +61,8 @@ import {
   usePlaceItems,
 } from './tabs';
 import HeroGlow from '../../../components/heroGlow';
+import { EmotionSheet } from '../profile/parts';
+import { EMOTIONS } from '../../../constants/emotions/data';
 import { SparkleIcon as SparkleMark } from '../profile/icons';
 
 const TABS = [
@@ -185,6 +187,14 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
   const { data: emotions } = useGetEmotionsQuery();
   const { data: counts } = useGetEmotionCountsQuery({ entityId: placeId, entityType: 'place' });
   const totals = countsByIcon(counts, emotions);
+  const [breakdown, setBreakdown] = useState(false);
+  // Each server emotion with its count, for the breakdown sheet. The app's
+  // icons are matched by position, as on the share-emotions screen.
+  const bars = (emotions || []).map((item, index) => ({
+    ...EMOTIONS[index % EMOTIONS.length],
+    id: item.id,
+    value: Number(counts?.[item.id]) || 0,
+  }));
   const follow = useFollow('place', placeId);
   // Loaded once their tab is first opened, then kept.
   const [opened, setOpened] = useState(() => new Set([tab]));
@@ -253,7 +263,14 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
           </View>
         </View>
 
-        <View style={styles.stats}>
+        {/* As in Figma, the totals open the count for each emotion. */}
+        <TouchableOpacity
+          style={styles.stats}
+          activeOpacity={0.8}
+          onPress={() => setBreakdown(true)}
+          accessibilityRole="button"
+          testID="place-emotion-totals"
+        >
           <View style={styles.stat}>
             <FireIcon />
             <Text style={styles.statValue}>{totals.flame ?? 0}</Text>
@@ -268,7 +285,7 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
             <HeartFillIcon />
             <Text style={styles.statValue}>{totals.heart ?? 0}</Text>
           </View>
-        </View>
+        </TouchableOpacity>
 
         <TouchableOpacity
           delayPressIn={0}
@@ -301,6 +318,7 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
         {tab === 'event' ? <PlaceEvents placeId={placeId} list={events} /> : null}
         {tab === 'list' ? <PlaceList placeId={placeId} list={items} /> : null}
       </ScrollView>
+      <EmotionSheet visible={breakdown} emotions={bars} onClose={() => setBreakdown(false)} />
     </SafeAreaView>
   );
 };

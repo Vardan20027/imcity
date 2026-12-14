@@ -3,6 +3,16 @@ import { normalize } from '../../../assets/deviceInfo/normalize';
 import { COLORS, Fonts } from '../../../assets/rootStyles';
 
 const styles = StyleSheet.create({
+  // The invite sheet (inviteSheet.js); not in the design.
+  sheetTitle: {
+    marginBottom: normalize(16),
+    fontFamily: Fonts.arm.semi_bold,
+    fontSize: normalize(16),
+    color: COLORS.black[50],
+  },
+  inviteList: {
+    maxHeight: normalize(320),
+  },
   screen: {
     flex: 1,
     backgroundColor: COLORS.white,

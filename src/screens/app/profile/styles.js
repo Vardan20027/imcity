@@ -565,6 +565,20 @@ const styles = StyleSheet.create({
     fontSize: normalize(11),
     color: '#8E8C8C',
   },
+  // Contacts: incoming requests above the list (not in the design).
+  requestRow: {
+    marginBottom: normalize(16),
+  },
+  personRowTight: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  listHeading: {
+    marginBottom: normalize(12),
+    fontFamily: Fonts.arm.semi_bold,
+    fontSize: normalize(13),
+    color: '#8E8C8C',
+  },
 
   overlay: {
     flex: 1,

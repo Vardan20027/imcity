@@ -29,6 +29,7 @@ import { useDebounced, usePagedList } from '../../../state/api/paging';
 import { composeFeed, filterFeed, nextList } from '../../../state/api/feed';
 import { nameOf } from '../../../state/reads/shape';
 import LoadState, { loadProps } from '../../../components/loadState';
+import NotificationBell from '../../../components/notificationBell';
 import { toPhrase } from '../../../locales/catalog';
 import { CITY_NAMES, pickCities } from '../../../constants/cities';
 import styles from './styles';
@@ -36,6 +37,7 @@ import { useProfile } from '../profile/data';
 import { useLanguage, useT } from '../../../locales/useT';
 import { toggleFavorite, useFavorites } from '../favorites/store';
 import { useFollow, useGoing } from '../../../state/api/useActions';
+import InviteSheet from '../business/inviteSheet';
 import {
   FavoriteIcon,
   FireIcon,
@@ -46,7 +48,6 @@ import {
   LeafIcon,
   LocationIcon,
   MoreIcon,
-  PeopleIcon,
   PlayIcon,
   ShareIcon,
   VolumeIcon,
@@ -318,13 +319,7 @@ function HomeHeader({ city, onToggleCity, onNotifications }) {
           height={normalize(16)}
         />
       </TouchableOpacity>
-      <MIcon
-        name={ICON_NAMES.NOTIFICATION}
-        width={normalize(24)}
-        height={normalize(24)}
-        onPress={onNotifications}
-        activeOpacity={0.7}
-      />
+      <NotificationBell onPress={onNotifications} />
     </View>
   );
 }
@@ -580,12 +575,17 @@ const useCardCount = item => {
   return String(Object.values(data).reduce((sum, value) => sum + value, 0));
 };
 
-const ActionsRow = ({ item }) => {
+export const ActionsRow = ({ item }) => {
+  const t = useT();
   const isEvent = item.type === 'event';
   const count = useCardCount(item);
   // Joining a server event; sample cards have no id and skip it.
   const going = useGoing(isEvent ? item.apiId ?? null : null);
+  const [inviting, setInviting] = useState(false);
   const share = () => sharePost(item);
+  // As in Figma, the invite icon opens the friend picker. Sample cards have
+  // no server event to invite to, so they keep the share sheet.
+  const canInvite = isEvent && item.apiId != null;
   return (
     <View style={styles.actionsRow}>
       <View style={styles.emotionIcons}>
@@ -597,24 +597,16 @@ const ActionsRow = ({ item }) => {
         style={[styles.actionsRight, !isEvent && styles.actionsRightShare]}
       >
         {isEvent ? (
-          <>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              delayPressIn={0}
-              hitSlop={HIT_SLOP}
-              onPress={share}
-            >
-              <PeopleIcon />
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              delayPressIn={0}
-              hitSlop={HIT_SLOP}
-              onPress={share}
-            >
-              <InviteIcon />
-            </TouchableOpacity>
-          </>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            delayPressIn={0}
+            hitSlop={HIT_SLOP}
+            onPress={canInvite ? () => setInviting(true) : share}
+            accessibilityRole="button"
+            accessibilityLabel={t('Հրավիրել ընկերներին')}
+          >
+            <InviteIcon />
+          </TouchableOpacity>
         ) : (
           <TouchableOpacity
             activeOpacity={0.7}
@@ -633,6 +625,14 @@ const ActionsRow = ({ item }) => {
           active={going.on}
         />
       </View>
+      {canInvite ? (
+        <InviteSheet
+          visible={inviting}
+          eventId={item.apiId}
+          onClose={() => setInviting(false)}
+          onShare={share}
+        />
+      ) : null}
     </View>
   );
 };
@@ -772,7 +772,10 @@ const renderPost = ({ item }) => <PostCard item={item} />;
 const HomeScreen = ({ navigation }) => {
   const t = useT();
   const user = useProfile();
-  const [city, setCity] = useState(() => toPhrase(user.city) || 'Երևան');
+  // The profile's city until the user picks one here. Derived, not copied
+  // into state, so it follows the profile once that loads.
+  const [pickedCity, setCity] = useState(null);
+  const city = pickedCity || toPhrase(user.city) || 'Երևան';
   const [cityOpen, setCityOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState(

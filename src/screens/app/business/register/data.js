@@ -75,10 +75,21 @@ export const emptySchedule = () => ({
   end: '00:00',
 });
 
+// categoryId and cityId are the server's ids (the create requires both);
+// placeId is set once POST /places succeeded, so a retry after a later
+// step failed never creates the place twice.
 export const INITIAL_DRAFT = {
   name: '',
   handle: '',
   category: '',
+  categoryId: null,
+  subCategory: '',
+  subCategoryId: null,
+  city: '',
+  cityId: null,
+  placeId: null,
+  hoursSaved: false,
+  galleryDone: 0,
   description: '',
   logo: null,
   phone: '',

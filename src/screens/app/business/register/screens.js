@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Image } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 import { ClockIcon, PhoneIcon, WebIcon } from '../icons';
@@ -7,14 +7,13 @@ import MIcon from '../../../../components/svgs';
 import { ICON_NAMES } from '../../../../components/svgs/icon_names';
 import { normalize } from '../../../../assets/deviceInfo/normalize';
 import { ROUT_NAMES } from '../../../../constants/rout';
-import { launchImageLibrary } from 'react-native-image-picker';
+import pickImage, { LOGO_OPTIONS } from '../../../../utils/pickImage';
 import { saveCreatedBusiness } from './store';
 import { useReg } from './context';
 import {
   BENEFITS,
-  LOGOS,
+  DAYS,
   REG,
-  cycleAsset,
   emptySchedule,
   formatClock,
   formatHours,
@@ -36,16 +35,18 @@ import {
 import styles from './styles';
 import { imageSource } from '../../../../state/reads/shape';
 import {
-  createPlaceRequest,
-  createdPlaceId,
-  fileFromAsset,
-  placeBody,
-  saveWorkingTimesRequest,
-  updateWorkingTimeRequest,
-  uploadGalleryRequest,
-  uploadable,
-  workingTimesBody,
-} from '../api';
+  useCreatePlaceMutation,
+  useGetCategoriesQuery,
+  useGetCitiesQuery,
+  useSavePlaceHoursMutation,
+  useUploadPlaceGalleryMutation,
+} from '../../../../state/api';
+import { createdId, isNewFile, workingTimesBody } from '../../../../state/api/owner';
+import { logActionError } from '../../../../state/api/useActions';
+import { SaveError } from '../../profile/parts';
+import { useProfile } from '../../profile/data';
+import { useT } from '../../../../locales/useT';
+
 
 const patchList = (list, index, next) => list.map((item, itemIndex) => (itemIndex === index ? next : item));
 
@@ -70,19 +71,45 @@ export const IntroScreen = ({ navigation }) => (
 );
 
 export const BasicsScreen = ({ navigation }) => {
+  const t = useT();
   const { draft, update } = useReg();
+  const me = useProfile();
   const [categoryOpen, setCategoryOpen] = useState(false);
-  const ready = draft.name.trim().length > 0 && draft.category;
+  const [cityOpen, setCityOpen] = useState(false);
+  const [subOpen, setSubOpen] = useState(false);
+  const { data: categories } = useGetCategoriesQuery();
+  // The chosen category's sub-categories (from /categories); the field
+  // shows only when it has some, and choosing one is optional.
+  const subCategories =
+    (categories || []).find(item => String(item.id) === String(draft.categoryId))?.subCategories || [];
+  const { data: cities } = useGetCitiesQuery();
+  // The city defaults to the owner's own.
+  const cityId = draft.cityId ?? me.cityId ?? null;
+  const city = draft.city || (cities || []).find(item => String(item.id) === String(cityId))?.name || '';
+  const ready = draft.name.trim().length > 0 && draft.categoryId != null && cityId != null;
 
   return (
     <RegScreen
       step={1}
       onBack={() => navigation.goBack()}
       disabled={!ready}
-      onPress={() => navigation.navigate(REG.CONTACT)}
+      onPress={() => {
+        if (draft.cityId == null) update({ cityId, city });
+        navigation.navigate(REG.CONTACT);
+      }}
     >
       <Text style={styles.title}>Հիմնական տեղեկություններ</Text>
-      <LogoPicker source={draft.logo} onPress={() => update({ logo: cycleAsset(draft.logo, LOGOS) })} />
+      <LogoPicker
+        source={imageSource(draft.logo)}
+        onPress={async () => {
+          try {
+            const logo = await pickImage(LOGO_OPTIONS);
+            if (logo) update({ logo });
+          } catch (error) {
+            logActionError('logo pick', error);
+          }
+        }}
+      />
       <RegField
         label="Բիզնեսի անուն"
         value={draft.name}
@@ -99,6 +126,26 @@ export const BasicsScreen = ({ navigation }) => {
           <MIcon name={ICON_NAMES.ARROWS.DOWN} width={normalize(16)} height={normalize(16)} />
         }
       />
+      {subCategories.length ? (
+        <RegField
+          label="Ենթակատեգորիա"
+          value={draft.subCategory}
+          placeholder="Ընտրել"
+          onPress={() => setSubOpen(true)}
+          right={
+            <MIcon name={ICON_NAMES.ARROWS.DOWN} width={normalize(16)} height={normalize(16)} />
+          }
+        />
+      ) : null}
+      <RegField
+        label="Քաղաք"
+        value={t(city)}
+        placeholder="Ընտրել"
+        onPress={() => setCityOpen(true)}
+        right={
+          <MIcon name={ICON_NAMES.ARROWS.DOWN} width={normalize(16)} height={normalize(16)} />
+        }
+      />
       <RegField
         label="Նկարագրություն"
         value={draft.description}
@@ -107,11 +154,40 @@ export const BasicsScreen = ({ navigation }) => {
       />
       <CategorySheet
         visible={categoryOpen}
-        value={draft.category}
+        items={categories || []}
+        value={draft.categoryId}
         onClose={() => setCategoryOpen(false)}
-        onSelect={category => {
-          update({ category });
+        onSelect={item => {
+          // Another category's sub-category no longer fits.
+          const keep = item.id === draft.categoryId;
+          update({
+            category: item.name,
+            categoryId: item.id,
+            ...(keep ? {} : { subCategory: '', subCategoryId: null }),
+          });
           setCategoryOpen(false);
+        }}
+      />
+      <CategorySheet
+        visible={subOpen}
+        items={subCategories}
+        value={draft.subCategoryId}
+        onClose={() => setSubOpen(false)}
+        onSelect={item => {
+          // Tapping the chosen one again clears it.
+          const same = item.id === draft.subCategoryId;
+          update({ subCategory: same ? '' : item.name, subCategoryId: same ? null : item.id });
+          setSubOpen(false);
+        }}
+      />
+      <CategorySheet
+        visible={cityOpen}
+        items={(cities || []).map(item => ({ id: item.id, name: t(item.name) }))}
+        value={cityId}
+        onClose={() => setCityOpen(false)}
+        onSelect={item => {
+          update({ city: item.name, cityId: item.id });
+          setCityOpen(false);
         }}
       />
     </RegScreen>
@@ -136,17 +212,7 @@ export const ContactScreen = ({ navigation }) => {
       step={2}
       onBack={() => navigation.goBack()}
       disabled={!ready}
-      onPress={() => {
-        if (draft.placeId) {
-          const times = workingTimesBody(draft);
-          if (times.working_times.length) {
-            saveWorkingTimesRequest({ id: draft.placeId, ...times }).catch(error =>
-              console.error('Failed to save working times:', error),
-            );
-          }
-        }
-        navigation.navigate(REG.PHOTOS);
-      }}
+      onPress={() => navigation.navigate(REG.PHOTOS)}
     >
       <Text style={styles.title}>Կապ և աշխատաժամեր</Text>
       <RegField
@@ -228,17 +294,7 @@ export const ContactScreen = ({ navigation }) => {
         end={openTime === null ? '20:00' : draft.schedules[openTime].end}
         onClose={() => setOpenTime(null)}
         onConfirm={(start, end) => {
-          const row = draft.schedules[openTime];
           updateSchedule(openTime, { start, end });
-          if (draft.placeId && row?.id) {
-            updateWorkingTimeRequest({
-              placeId: draft.placeId,
-              id: row.id,
-              days: row.days,
-              start,
-              end,
-            }).catch(error => console.error('Failed to update working time:', error));
-          }
           setOpenTime(null);
         }}
       />
@@ -270,22 +326,24 @@ const PhotoTile = ({ source, onPress, onRemove, add }) => {
 export const PhotosScreen = ({ navigation }) => {
   const { draft, update } = useReg();
 
-  const pickPhoto = async () => {
-    const result = await launchImageLibrary({ mediaType: 'photo', selectionLimit: 1 });
-    return fileFromAsset(result.assets?.[0]);
-  };
+  const pickPhoto = pickImage;
 
   const addPhoto = async () => {
     try {
       const file = await pickPhoto();
       if (file) update({ photos: [...draft.photos, file] });
     } catch (error) {
-      console.error('Failed to choose photo:', error);
+      logActionError('photo pick', error);
     }
   };
 
   return (
-    <RegScreen step={3} onBack={() => navigation.goBack()} onPress={() => navigation.navigate(REG.PREVIEW)}>
+    <RegScreen
+      step={3}
+      onBack={() => navigation.goBack()}
+      disabled={!draft.cover?.uri}
+      onPress={() => navigation.navigate(REG.PREVIEW)}
+    >
       <Text style={styles.title}>Գլխավոր լուսանկար կամ տեսանյութ</Text>
       <TouchableOpacity
         style={styles.cover}
@@ -295,7 +353,7 @@ export const PhotosScreen = ({ navigation }) => {
             const file = await pickPhoto();
             if (file) update({ cover: file });
           } catch (error) {
-            console.error('Failed to choose cover:', error);
+            logActionError('cover pick', error);
           }
         }}
       >
@@ -324,14 +382,105 @@ const InfoLine = ({ icon, text }) =>
     </View>
   ) : null;
 
+// The local copy of the business for the owner pages (useBusinessPage).
+const localBusiness = (draft, id) => ({
+  id,
+  placeId: id,
+  name: draft.name.trim(),
+  handle: withHandle(draft.handle, draft.name),
+  logo: draft.logo,
+  category: draft.category,
+  description: (draft.description || '').trim() || draft.category,
+  caption: draft.category,
+  phone: draft.phone.trim(),
+  website: draft.website.trim(),
+  hours: formatHours(draft.schedules),
+  emails: draft.emails.map(item => item.trim()).filter(Boolean),
+  cover: draft.cover,
+  photos: draft.photos,
+  schedules: draft.schedules,
+  location: '',
+});
+
+// Creates the place, then its hours and photos. Each step that went
+// through is kept in the draft, so a retry after a later step failed
+// carries on from there and never creates the place twice. A second tap
+// while it runs is ignored.
+const useCreateBusiness = () => {
+  const { draft, update } = useReg();
+  const [createPlace] = useCreatePlaceMutation();
+  const [saveHours] = useSavePlaceHoursMutation();
+  const [uploadGallery] = useUploadPlaceGalleryMutation();
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const submit = async () => {
+    if (lock.current) return false;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    let step = 'place create';
+    try {
+      let id = draft.placeId;
+      if (id == null) {
+        const created = await createPlace(draft).unwrap();
+        id = createdId(created);
+        if (id == null) {
+          // Created, but the reply names no id: the later steps can't run.
+          if (__DEV__) console.log(`place create: no id in reply, keys: ${Object.keys(created || {}).join(', ')}`);
+          id = false;
+        }
+        update({ placeId: id });
+      }
+      if (id && !draft.hoursSaved) {
+        step = 'place hours';
+        const body = workingTimesBody(draft.schedules, DAYS);
+        if (body.working_times.length) await saveHours({ id, body }).unwrap();
+        update({ hoursSaved: true });
+      }
+      if (id) {
+        // One photo per request: the server refuses a request over 1 MB.
+        // `galleryDone` counts those already sent, so a retry skips them.
+        step = 'place gallery';
+        const files = draft.photos.filter(isNewFile);
+        for (let done = draft.galleryDone || 0; done < files.length; done += 1) {
+          await uploadGallery({ placeId: id, files: [files[done]] }).unwrap();
+          update({ galleryDone: done + 1 });
+        }
+      }
+      saveCreatedBusiness(localBusiness(draft, id || null));
+      return true;
+    } catch (submitError) {
+      logActionError(step, submitError);
+      setError(submitError);
+      return false;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
+  return { submit, busy, error };
+};
+
 export const PreviewScreen = ({ navigation }) => {
   const { draft } = useReg();
+  const { submit, busy, error } = useCreateBusiness();
   const handle = withHandle(draft.handle, draft.name);
   const hours = formatHours(draft.schedules);
   const emails = draft.emails.map(item => item.trim()).filter(Boolean).join('\n');
 
   return (
-    <RegScreen step={4} onBack={() => navigation.goBack()} onPress={() => navigation.navigate(REG.SUCCESS)}>
+    // Sends from here: the success screen only shows once the place exists.
+    <RegScreen
+      step={4}
+      onBack={() => navigation.goBack()}
+      disabled={busy}
+      error={<SaveError error={error} />}
+      onPress={async () => {
+        if (await submit()) navigation.navigate(REG.SUCCESS);
+      }}
+    >
       <Text style={styles.title}>Նախադիտում</Text>
       <View style={styles.previewLogo}>
         {draft.logo ? <Image source={imageSource(draft.logo)} style={styles.logoImage} /> : <Text style={styles.logoWord}>Logo</Text>}
@@ -370,51 +519,8 @@ const SuccessMark = () => (
 );
 
 export const SuccessScreen = ({ navigation }) => {
-  const { draft } = useReg();
-
-  const finish = async () => {
-    const payload = {
-      name: draft.name.trim(),
-      handle: withHandle(draft.handle, draft.name),
-      logo: draft.logo,
-      category: draft.category,
-      description: (draft.description || '').trim() || draft.category,
-      caption: draft.category,
-      phone: draft.phone.trim(),
-      website: draft.website.trim(),
-      hours: formatHours(draft.schedules),
-      emails: draft.emails.map(item => item.trim()).filter(Boolean),
-      cover: draft.cover,
-      photos: draft.photos,
-      schedules: draft.schedules,
-      location: '',
-    };
-    try {
-      const created = await createPlaceRequest(placeBody(payload));
-      const id = createdPlaceId(created);
-      if (id) {
-        payload.id = id;
-        payload.placeId = id;
-        const times = workingTimesBody(payload);
-        if (times.working_times.length) {
-          await saveWorkingTimesRequest({ id, ...times }).catch(error =>
-            console.error('Failed to save working times:', error),
-          );
-        }
-        const files = [draft.cover, ...draft.photos].filter(uploadable);
-        if (files.length) {
-          const uploaded = await uploadGalleryRequest({ placeId: id, files }).catch(error => {
-            console.error('Failed to upload gallery:', error);
-            return null;
-          });
-          if (uploaded) payload.photos = uploaded;
-        }
-      }
-    } catch (error) {
-      console.error('Failed to create place:', error);
-      return;
-    }
-    saveCreatedBusiness(payload);
+  // The place was created on the Preview step; this only opens its page.
+  const finish = () => {
     const root = navigation.getParent();
     if (!root) {
       navigation.navigate(ROUT_NAMES.BUSINESS_INFO);

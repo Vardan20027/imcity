@@ -188,6 +188,17 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: normalize(4),
   },
+  // Not in the design: a row the server marks unread, and a row whose
+  // answer is being sent.
+  rowUnread: {
+    backgroundColor: '#FFF7EF',
+  },
+  rowBusy: {
+    opacity: 0.6,
+  },
+  avatarEmpty: {
+    backgroundColor: '#EDEDED',
+  },
   userLine: {
     fontFamily: Fonts.arm.regular,
     fontSize: normalize(12),

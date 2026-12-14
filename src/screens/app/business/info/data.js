@@ -81,6 +81,24 @@ export const EMPTY_METRICS = {
   viewsDelta: '',
 };
 
+// A server place before its detail has loaded: nothing from the sample.
+const EMPTY_PAGE = {
+  name: '',
+  handle: '',
+  logo: null,
+  category: '',
+  caption: '',
+  description: '',
+  location: '',
+  phone: '',
+  website: '',
+  hours: '',
+  emails: [],
+  cover: null,
+  photos: [],
+  schedules: [],
+};
+
 const FALLBACK = {
   name: 'Արմենիա հյուրանոց',
   handle: '@armenia hotel',
@@ -112,10 +130,15 @@ export const useBusinessPage = () => {
   const { data: remote } = useGetPlaceDetailQuery(placeId, { skip: !placeId });
   const { data: gallery } = useGetPlaceGalleryQuery(placeId, { skip: !placeId });
   const source = created || (route.params?.name ? route.params : null);
-  const sample = !created;
+  // The sample business only when there's no place at all: an owner whose
+  // place is on the server (user.placeId) sees it, even after a restart
+  // emptied the local copy, and never the sample metrics.
+  const sample = !created && !placeId;
   const metrics = sample ? SAMPLE_METRICS : EMPTY_METRICS;
   const base = !source
-    ? { ...FALLBACK, sample, promoted, metrics }
+    ? sample
+      ? { ...FALLBACK, sample, promoted, metrics }
+      : { ...EMPTY_PAGE, id: placeId, placeId, sample, promoted, metrics }
     : {
         id: source.id,
         placeId: source.placeId || source.id,

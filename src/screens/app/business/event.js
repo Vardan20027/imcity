@@ -34,6 +34,8 @@ import { MediaOverlays } from '../home';
 import homeStyles from '../home/styles';
 import { PhoneIcon, PinIcon, WebIcon } from './icons';
 import styles from './styles';
+import InviteSheet from './inviteSheet';
+import { ROUT_NAMES } from '../../../constants/rout';
 
 const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 };
 
@@ -54,6 +56,8 @@ const useEventPost = eventId => {
     return {
       id: `event-${event.id}`,
       apiId: event.id,
+      placeId: event.placeId,
+      placeName: event.place?.name || '',
       type: 'event',
       author: event.name,
       logo: event.place?.logo || null,
@@ -106,6 +110,7 @@ const EventDetailsScreen = ({ navigation }) => {
 const EventView = ({ navigation, post, sample }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const reactors = post.reactors || [];
   const going = useGoing(sample ? null : post.apiId ?? null);
   const description = sample
@@ -136,10 +141,19 @@ const EventView = ({ navigation, post, sample }) => {
         >
           <MIcon name={ICON_NAMES.ARROWS.BACK} width={normalize(24)} height={normalize(24)} />
         </TouchableOpacity>
-        <View style={styles.eventHeaderTitle}>
+        {/* As in Figma, the title opens the place that runs the event. */}
+        <TouchableOpacity
+          style={styles.eventHeaderTitle}
+          activeOpacity={0.8}
+          disabled={post.placeId == null}
+          onPress={() =>
+            navigation.navigate(ROUT_NAMES.BUSINESS, { id: post.placeId, name: post.placeName })
+          }
+          accessibilityRole={post.placeId == null ? undefined : 'link'}
+        >
           {post.logo ? <Image source={post.logo} style={styles.eventHeaderLogo} /> : null}
           <Text style={styles.headerTitle}>{t(post.author || (sample ? 'Scorpions' : ''))}</Text>
-        </View>
+        </TouchableOpacity>
         <TouchableOpacity style={[styles.headerSide, styles.headerRight]} onPress={share}>
           <MoreIcon />
         </TouchableOpacity>
@@ -163,7 +177,9 @@ const EventView = ({ navigation, post, sample }) => {
               activeOpacity={0.7}
               delayPressIn={0}
               hitSlop={HIT_SLOP}
-              onPress={share}
+              onPress={sample || post.apiId == null ? share : () => setInviting(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('Հրավիրել ընկերներին')}
             >
               <InviteIcon />
             </TouchableOpacity>
@@ -204,6 +220,14 @@ const EventView = ({ navigation, post, sample }) => {
           {post.price ? <Text style={styles.price}>{post.price}</Text> : null}
         </View>
       </ScrollView>
+      {post.apiId != null && !sample ? (
+        <InviteSheet
+          visible={inviting}
+          eventId={post.apiId}
+          onClose={() => setInviting(false)}
+          onShare={share}
+        />
+      ) : null}
     </SafeAreaView>
   );
 };

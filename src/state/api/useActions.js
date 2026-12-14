@@ -10,6 +10,8 @@
 //   error line). The status and the server's message are logged in dev.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  useAcceptInvitationMutation,
+  useRejectInvitationMutation,
   useGetFollowsQuery,
   useGetMyGoingsQuery,
   useToggleFollowMutation,
@@ -88,4 +90,60 @@ export const useGoing = eventId => {
   const run = useCallback(() => send(eventId).unwrap(), [send, eventId]);
   const state = useToggle(going, run, goings.isFetching, 'going');
   return skip ? { on: false, toggle: () => {}, busy: false } : state;
+};
+
+// A one-shot request for a button (accept, decline, add, remove, invite):
+// a second press while one is in flight is ignored, and `error` is the
+// normalized failure for a SaveError line under the button. run() resolves
+// true on success.
+// Pass a shared `lock` ref (useRef(false)) to make two buttons exclusive,
+// e.g. accept and decline on one row.
+export const useRequest = (trigger, label, lock) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const own = useRef(false);
+  const flight = lock || own;
+  const run = useCallback(
+    async arg => {
+      if (flight.current) return false;
+      flight.current = true;
+      setBusy(true);
+      setError(null);
+      try {
+        await trigger(arg).unwrap();
+        return true;
+      } catch (requestError) {
+        logActionError(label, requestError);
+        setError(requestError);
+        return false;
+      } finally {
+        flight.current = false;
+        setBusy(false);
+      }
+    },
+    [trigger, label, flight],
+  );
+  return { run, busy, error };
+};
+
+// Accept or decline an event invitation (the Invites tab and the
+// notifications screen). `answered` once either went through.
+export const useInviteAnswer = invitationId => {
+  const [acceptTrigger] = useAcceptInvitationMutation();
+  const [rejectTrigger] = useRejectInvitationMutation();
+  const lock = useRef(false);
+  const accept = useRequest(acceptTrigger, 'invitation accept', lock);
+  const reject = useRequest(rejectTrigger, 'invitation reject', lock);
+  const [answered, setAnswered] = useState(false);
+  const answer = async request => {
+    if (invitationId == null) return;
+    if (await request.run(invitationId)) setAnswered(true);
+  };
+  return {
+    accept: () => answer(accept),
+    reject: () => answer(reject),
+    busy: accept.busy || reject.busy,
+    error: accept.error || reject.error,
+    answered,
+  };
 };

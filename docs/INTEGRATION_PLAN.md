@@ -11,15 +11,15 @@ Written 2026-12-08. It builds on `docs/API.md` (the endpoint reference) and on r
 - **Places:** list, by id, detail, delete, gallery upload and delete, working times.
 
 **Calls the API wrongly**
-- Place create and update send JSON. The backend wants multipart `CreatePlaceMultipartDto`. Almost no field name matches (API.md §2 #5).
+- ~~Place create and update send JSON. The backend wants multipart `CreatePlaceMultipartDto`. Almost no field name matches (API.md §2 #5).~~ Multipart since Phase 5 (see its status).
 
 **Still mock data**
 - ~~Home feed, event details, the business page's Events and List tabs.~~ Wired in Phase 2 (see its status).
 - ~~Favorites, invites, joined events.~~ Wired in Phase 3 (see its status).
-- Notifications.
-- Contacts, add friends, messages and chat.
+- ~~Notifications, contacts.~~ Wired in Phase 4 (see its status).
+- Add friends at onboarding (nothing opens it), messages and chat.
 - Memories, weekly activity and score.
-- Owner events, owner lists, analytics.
+- ~~Owner events, owner lists~~ for a server place: wired in Phase 5 (sample places keep the local screens). Analytics and event stats: no endpoints.
 - Most settings sub-screens, the map.
 
 **Why the screens look filled today**
@@ -63,7 +63,7 @@ Added 2026-12-13 (signed out, read-only):
 | Restore the session on cold start | `GET /users/current-user` | B | The profile store is filled only at sign-in today. |
 | Force update or maintenance screen | `GET /mobile` | A | |
 | Sign-up `locale` and `fcm_token` | `POST /users/sign-up` | A | `fcm_token` needs push setup (firebase is installed). |
-| Verify the forgot-password code | `POST /users/verify-forgot-password-code` | C | The app skips this step (#6). |
+| Verify the forgot-password code | `POST /users/verify-forgot-password-code` | wired (Phase 6) | Body `{ code, token }`, found by probing. |
 | Google sign-in | `POST /users/google-sign-in {token}` | A | Needs the Google sign-in SDK. |
 | Onboarding username, birthday, gender | none | D | `UpdateProfileDto` has none of them, so they stay local. |
 | App language saved to the account | `update-profile` `locale` | A | |
@@ -104,10 +104,10 @@ Added 2026-12-13 (signed out, read-only):
 
 | Feature | Endpoint | Tier | Notes |
 |---|---|---|---|
-| Contacts: all, incoming, sent | `/contacts`, `/contacts/pending`, `/contacts/sent` | B | |
-| Request, accept, decline, remove a contact | `/contacts/request`, `/accept`, `/reject`, `DELETE /contacts/{id}` | C | |
-| Suggested contacts; add friends at onboarding | `/users/list` | B | Assumption: this is the suggestion source. |
-| Notifications and the unread badge | `/notifications`, `/unread-count`, `/{id}/read`, `/read-all` | B | |
+| Contacts: all, incoming, sent | `/contacts`, `/contacts/pending`, `/contacts/sent` | B | Wired in Phase 4. |
+| Request, accept, decline, remove a contact | `/contacts/request`, `/accept`, `/reject`, `DELETE /contacts/{id}` | C | Wired in Phase 4, with guessed bodies. |
+| Suggested contacts; add friends at onboarding | `/users/list` | B | Suggestions wired in Phase 4. Assumption: this is the suggestion source. The onboarding screen isn't reachable. |
+| Notifications and the unread badge | `/notifications`, `/unread-count`, `/{id}/read`, `/read-all` | B | Wired in Phase 4. |
 | Messages and chat | none | D | |
 
 ### Profile stats
@@ -122,13 +122,13 @@ Added 2026-12-13 (signed out, read-only):
 
 | Feature | Endpoint | Tier | Notes |
 |---|---|---|---|
-| Create or edit a place | `POST/PUT /places`, multipart | A | **The registration UI has to change** (see section 5). |
-| Working hours | `PUT /places/{id}/working-times` | C | |
+| Create or edit a place | `POST/PUT /places`, multipart | wired (Phase 5) | Registration now asks for a city and uses the server's categories. Translations sent as JSON strings: a guess. |
+| Working hours | `PUT /places/{id}/working-times` | wired, body guessed | |
 | Gallery | `/places/{id}/gallery` | done | |
-| Owner lists (menu sections and items) | `/places/{id}/place-sections`, `/items` | C | Only the image fields are in the spec. |
-| Create, edit or delete an event | `POST/PUT/DELETE /events`, multipart | A | The form must collect names in en/hy/ru, start and end dates, and `place_id`. |
-| Event participants | `/events/{id}/goings` | A\* | |
-| Remove a review as owner | `DELETE /reviews/{id}/remove-as-owner` | B | |
+| Owner lists (menu sections and items) | `/places/{id}/place-sections`, `/items` | wired, bodies guessed | Sections UI since Phase 6. |
+| Create, edit or delete an event | `POST/PUT/DELETE /events`, multipart | wired (Phase 5) | Translations as for places. |
+| Event participants | `/events/{id}/goings` | wired | |
+| Remove a review as owner | `DELETE /reviews/{id}/remove-as-owner` | B | Request added in Phase 6; no screen lists a place's reviews. |
 | Analytics, event stats, promotion | none | D | |
 
 ## 4. Phases
@@ -352,11 +352,49 @@ Every phase is checked with the mock fallback **off**.
     - success shows the modal.
 - **Known gap:** a home event card's going count doesn't change after joining. The feed isn't refetched, by design; the event page's count does refetch.
 - **Not done:**
-  - **Sending invites:** it needs a people picker, which needs contacts (Phase 4). The invite button still opens the share sheet.
+  - ~~**Sending invites**~~: done in Phase 4, from the event page.
   - Liking a review or reply.
 - **Not checked:** anything signed in. That covers every toggle, the review upload, accepting and declining, and every reply shape.
 
 **Phase 4: social.** Contacts; add friends; notifications and the unread badge.
+
+**Phase 4 status** (not committed yet, 2026-12-13)
+- **Done:**
+  - **Endpoints** (`src/state/api/index.js`): notifications (list, unread count, read one, read all), contacts (all, incoming, sent, request, accept, reject, remove), `/users/list` and `POST /events/{id}/invite`. New tags `Notification`, `Contact` and `Users`. Accepting refetches contacts, incoming requests and notifications; a failure refetches nothing.
+  - **Rows** (`src/state/api/social.js`, guessed): a contact row keeps its own id (`rowId`) apart from the other person's (`userId`); the other person is the nested user that isn't me, or the row itself when it's a bare user. Notifications: an unknown type still shows as a plain row. A row is an invitation (with Accept and Decline) only when it names an `invitation_id`; no other id is guessed, since "invite" also names contact requests in this app. Unreadable rows are dropped, and their key names logged in dev.
+  - **Bell badge** (`src/components/notificationBell`) on home, services and the profile: refetched when the screen comes into view, never polled, nothing on error. The badge isn't in Figma; it copies the profile's unread-chats badge.
+  - **Notifications screen** lists the server's notifications, with loading, error and empty states. Rows that name an event open it. Invitations answer through the same hook as the Invites tab (`useInviteAnswer`).
+  - **Contacts screen:**
+    - "All" shows contacts, with incoming requests above them (Accept and Decline). That section isn't in Figma; it reuses the invite card's buttons.
+    - "Suggested" is `/users/list` without me, my contacts and incoming requests. People already asked (from `/contacts/sent`, or this visit's own successful request) read "Ուղարկված է".
+    - Delete in the row's sheet removes the contact on the server. Block has no endpoint and only closes the sheet, as before.
+    - Contact rows no longer draw the sample emotion marks.
+    - Accept and Decline share one lock, so only one is sent. A row with no readable id sends nothing.
+  - **Friend page:** a server person can be asked to connect, or removed if a contact. There's no user-by-id endpoint, so the page shows only what the list row carried. For a real person it no longer shows sample memories, or the chat and contacts pills (chat is sample messages; their contacts can't be read). The add pill hides once asked or for a contact, and its error shows under the pills.
+  - **Event invites:** the invite icon on a server event's page opens a sheet of contacts with an "Invite" button each, one request per person, and keeps "Share" as its last row. Not in Figma. A home event card's invite icon opens the same sheet (Figma links that icon to Invite friends); sample cards keep the share sheet.
+  - `useRequest` (useActions.js): one-shot buttons ignore a second tap in flight and keep the error for a `SaveError` line. No toasts.
+  - Tests:
+    - `__tests__/social.test.js`: exact paths and bodies, which lists refetch, a failed request, the row readers and the suggestion filter.
+    - `__tests__/socialScreens.test.js` renders the screens with made-up rows: Accept and Delete send the row id, the plus sends the user id, the invite sheet sends `{ eventId, userId }`, read-all goes once and only when a row is unread, an unknown notification type still shows, and Accept shows only with an invitation id.
+    - 118 tests pass; `App.test.tsx` fails as before.
+  - Simulator, signed out (the same temporary `RootNavigator` edit, reverted):
+    - no badge on any bell; Notifications and both Contacts tabs show "Չհաջողվեց բեռնել" with a retry and no toast;
+    - with the count temporarily forced to 3 (reverted), the badge draws on the home, services and profile bells without covering the menu icon;
+    - the `log stream` command from the brief caught no app lines in this run, so the log proves nothing either way. No error screen appeared.
+- **Guessed bodies** (one function each in `social.js`):
+  - request: `{ user_id }`;
+  - accept and reject: `{ contact_id }` with the request row's own id;
+  - `DELETE /contacts/{id}` with the contact row's own id;
+  - invite: `{ user_id }`.
+- **Assumptions:**
+  - Opening the notifications list marks all read (`read-all`, once per visit, only when something is unread), so the badge clears. Only the count refetches, so the rows keep their unread tint (not in Figma) for that visit. The design doesn't say.
+  - `/users/list` is the suggestion source.
+- **Not done:**
+  - Add friends at onboarding (`AddFriend`): nothing navigates to it and its Continue does nothing, so it's left as it is.
+  - Block and mute: no endpoints.
+  - "Who was already invited" (nothing lists it).
+  - Messages and chat: no endpoints.
+- **Not checked:** anything signed in, so every reply shape and body above.
 
 **Phase 5: business owner.**
 - Place create and edit as multipart, plus the registration form changes.
@@ -365,21 +403,100 @@ Every phase is checked with the mock fallback **off**.
 - Event create, edit and delete.
 - Participants.
 
+**Phase 5 status** (not committed yet, 2026-12-13)
+- **Done:**
+  - **Requests** (`src/state/api/index.js`): place create, edit and delete; working times; gallery upload and delete; sections create and delete; items create, edit and delete; events create, edit and delete. Every body is built in `src/state/api/owner.js`, one function each.
+  - **Registration** (`business/register`):
+    - Basics takes the category from `/categories`, a city (defaulting to the profile's), and a real logo from the photo library.
+    - Photos won't continue without a cover; the spec requires one.
+    - Preview sends the place once (a second tap is ignored), then the working times, then the gallery. Each step that succeeds is remembered, so a retry after a failure doesn't create a second place. On failure the error shows under the button and the Success screen doesn't open.
+    - Contact no longer writes working times as they're edited.
+  - **Business page edit** saves through `PUT /places/{id}` and the working-times call, with a lock and an error line. Cover, logo, gallery and delete go to the server too. A server place with no local copy shows empty metrics, not the sample ones.
+  - **Settings** knows an owner (`placeId` on the user) and doesn't send them to register again.
+  - **Owner events and lists:** for a server place, the Events and List tabs read and write the server (event form, detail with the going count, participants, items). Sample places keep the old local screens. Event stats stay local; there's no endpoint.
+  - **Uploads stay under the server's 1 MB request limit.** The simulator found it: a full-size library photo got nginx's `413 Request Entity Too Large` before the app server saw it, and the screen showed that error page's HTML as the message. Signed-out probes of `POST /places` showed the limit is for the whole request: 900 KB got the app's 401, 1.1 MB and 2 MB got 413. Now:
+    - every picker scales photos to 1080 px at 70% (logos and the profile photo to 512 px; `src/utils/pickImage`), usually 150-300 KB each;
+    - registration sends gallery photos one per request, and counts those sent (`galleryDone`), so a retry doesn't send any twice;
+    - HTML error pages are never shown as text, for any request (`normalizeError`), and a 413 reads "Լուսանկարը չափազանց մեծ է".
+  - **Fixed:** an event's or item's existing image (a remote url with no id) counted as a new file, so every edit would have sent it back. Only local files are uploaded now.
+  - Tests:
+    - `__tests__/owner.test.js`: the exact place, event and hours parts; an edit leaves an unchanged cover and logo out; registration creates once on a double tap, then hours, then one request per new photo, then Success; an hours failure shows its error and a retry doesn't create again; a failed photo shows the size message and a retry sends only the photos not yet sent; a refused create shows the server's message and stays on Preview; a 413 page never shows as HTML.
+    - `__tests__/ownerScreens.test.js` renders the server event and item forms: an edit sends the right ids, dates and section and no unchanged image; a new item sends what was typed; a refusal shows the server's message and stays.
+    - 132 tests pass; `App.test.tsx` fails as before.
+  - **Simulator, signed out** (the temporary `RootNavigator` edit, reverted): the category and city sheets list the server's rows; Continue stays disabled without a city and without a cover; Preview sends a cover and a logo, and shows "Չհաջողվեց պահպանել" above the pinned button and no Success screen. That generic line is what a 401 shows; the probe above shows a request this size reaches the app server, which answers 401 signed out.
+- **Guessed bodies** (one function each in `owner.js`; backend question 1):
+  - `en`, `hy`, `ru` as JSON strings `{"name","description"}` in the multipart body, and `social_links` as a JSON string `[{platform:'website', url}]`. NestJS may want `en[name]` fields instead.
+  - The form has one name field, so that name goes in all three languages.
+  - Working times: `{ working_times: [{ day_of_week (0 = Monday), open_time, close_time }] }`, one row per selected day.
+  - Section: the name per language. Item: translations, `price`, `section_id`, `image`.
+- **Not done:**
+  - ~~A sections UI~~: done in Phase 6.
+  - The edit screen's free-text hours field isn't sent; only day-and-time rows can be.
+  - Analytics, event stats and promotion: no endpoints.
+  - Removing a review as owner: see Phase 6.
+  - ~~Sub-categories~~: done in Phase 6.
+- **Not checked:**
+  - anything signed in, so every body and reply above;
+  - the server event and item lists, the event detail (delete, going count) and participants: never rendered, in tests or the simulator, since no server place exists;
+  - a review with three detailed photos could still pass 1 MB (they go in one request; the spec takes `images` together). Raising nginx's limit would settle it.
+
+**Signed-in test** (2026-12-14, a new account made through sign-up on the simulator):
+- **Works:** sign-up, email code and onboarding (done by hand); `current-user`, `/mobile`, `/cities`, `/places`, `/events`, `/follows`, `/notifications/unread-count` (all 200); `POST /users/update-profile` (201).
+- **Fails on the server: every file upload.** `POST /users/update-profile-image` (one `image` part, ~200 KB) and `POST /places` (the spec's fields, cover and logo) both get **500 "Internal server error"**. The app's multipart is well formed (React Native adds the boundary), and a JSON write from the same session succeeds, so the server's upload handling is the likely cause (backend question 9). Nothing was created: `/places` is still empty.
+- **Not reached, because they need a place or an event, and those need an image:** working times, gallery, sections, items, events, going, favorites, emotions, invites. Contacts weren't tried: a request would go to a real person.
+
+**Phase 6: owner and auth leftovers.** The work left that has endpoints and needs no new library: the forgot-password code check, sub-categories, the owner's menu sections, and removing a review as owner.
+
+**Phase 6 status** (not committed yet, 2026-12-14)
+- **Done:**
+  - **Forgot password** is now three steps: the email, the code (checked with `POST /users/verify-forgot-password-code`), then the new password. A wrong code is caught before the password is typed. Each step shows its error under its button (the server's message when it refused, otherwise a generic line); before, a failure only went to the log.
+  - **The bodies were probed** (signed out, empty and dummy bodies, no real email): the server refuses any field it doesn't declare. The code check takes exactly `{ code, token }`, the reset exactly `{ password, token }`, and forgot-password takes `{ email }`. The old reset sent `email`, `code` and `password_confirmation` too, so it could never have worked. The token comes from the forgot reply (its key is guessed: `verification_token`, `reset_token` or `token`), or from the check's reply if that sends a new one.
+  - **No more logging of auth bodies:** the password hooks and `postUser` printed request bodies and whole replies (passwords, codes, tokens). Those lines are gone. The `forgotPassword` and `resetPassword` thunks are removed; the hook calls `postUser` directly.
+  - **Sub-category** on registration (Basics) and on the business edit screen: shown when the chosen category has sub-categories (from `/categories`), optional, sent as `sub_category_id`. Choosing another category clears it. The edit screen's Category field now shows the category, not the sub-category's name.
+  - **Menu sections** on the owner's List tab (server places): a chip per section and a "+ Section" chip. Adding asks for a name (`POST /place-sections`); tapping a chip asks before deleting it. Items show under their section, as on the visitor's List tab, and the item form has an optional section picker. Figma has no owner sections UI; this reuses the owner screens' chips and sheets.
+  - **Remove a review as owner:** the request (`removeReviewAsOwner`) only. No screen lists a place's reviews, and Figma's owner flow has none, so nothing calls it.
+  - **Simulator** (a temporary navigator change opened the auth screens without signing out; reverted): Forgot password with a made-up `example.invalid` address shows the server's "Email is not exist" under the button. The code step, opened with a dummy token, shows "Չհաջողվեց ստուգել կոդը" for the server's 500. The password step and the owner pieces weren't reached.
+  - Tests: `resetPassword.test.js` (exact bodies, token hand-over, errors under the button); `owner.test.js` (sub-category shown, sent and cleared); `ownerScreens.test.js` (section picker, grouping, adding a section). 144 pass; `App.test.tsx` fails as before.
+- **Not done:**
+  - Clearing a place's sub-category on edit: an empty value isn't sent (`appendIf` skips it), so the server keeps the old one. Whether it accepts an empty `sub_category_id` is unknown.
+  - Renaming a section (`PUT /place-sections/{id}`): no design.
+  - A reviews list for owners.
+  - The owner list screens' older strings are still Armenian only; only the new section strings are translated.
+- **Not checked:**
+  - Any of it on the live server. A dummy token gets 500 from both the code check and the reset, so the server doesn't handle a bad token (backend question 10). The forgot reply's token key is unseen.
+  - The owner pieces never rendered in the simulator: no place exists, since uploads answer 500.
+
 **Blocked until the backend adds endpoints:** chat, profile stats, analytics, notification preferences, account deletion, changing email or phone, FAQ, support and report.
+
+**Navigation fixes (checked against the Figma prototype).** Not a phase; done after Phase 5.
+- **Tabs:** a tab icon now always opens that tab's own page (`popToTopOnBlur`). Before, Services and Profile reopened the last screen left open in them, such as Messages.
+- **Home event card:** the invite icon opens the invite sheet, as above. The extra people icon next to it, which also shared and isn't in Figma, is gone.
+- **Event page:** the title (logo and name) opens the place that runs the event.
+- **Place page:** the fire, leaf and heart totals open the count for each emotion (`EmotionSheet`, with the server's counts). Its bars now scale to the largest count.
+- **Checked:** in the iOS simulator, the tab fix only. The server has no places or events, so the other three were checked by tests (`navLinks.test.js`, `placeScreen.test.js`), not seen running.
+- **Still different from Figma:**
+  - The centre tab (hands icon) opens the address-picker map. The prototype gives it no link; which screen it should open is a team question.
+  - The profile ≡ opens "Միանում եմ"; Settings opens from the name. The prototype links neither.
+  - The place chat bubble does nothing, and ⋯ on the event and place pages goes straight to the share sheet. Figma has a chat and menus with Hide and Delete; there are no endpoints for chat, hide or delete.
+  - Figma's event page shows participant avatars that open the participants list. A server event shows no avatars (nothing in the reply lists them), so there is nothing to tap.
 
 ## 5. Open questions
 
 **For the backend developer**
 1. **Document the DTOs.** Add `@ApiProperty` to the ~20 DTOs with no fields (API.md §5), and add response schemas for at least sign-in, current-user, refresh, update-profile-image, goings, invitations, notifications, contacts, follows and reviews.
-   - **Most urgent, because the app guesses them** (Phases 1 and 3):
+   - **Most urgent, because the app guesses them** (Phases 1, 3 and 4):
      - `ChangePasswordDto`;
      - `FollowDto`;
      - the fields of `CreateReviewMultipartDto` besides `images`;
-     - `InviteToEventDto`.
-   - Also needed: the reply shapes of `GET /follows`, `GET /events/goings` and `GET /events/invitations`.
+     - `InviteToEventDto`;
+     - `SendContactRequestDto` and `AcceptContactRequestDto`, and whether `DELETE /contacts/{id}` takes the contact row's id or the other user's id;
+     - (Phase 5) `CreateWorkingTimesDto`, `CreatePlaceSectionDto` and the fields of `CreateItemMultipartDto` besides `image`;
+     - (Phase 5) how multipart carries the nested `en`/`hy`/`ru` and `social_links` fields: a JSON string, or `en[name]` keys;
+     - (Phase 5) nginx's upload limit (`client_max_body_size`) is 1 MB for the whole request, so a full-size phone photo gets 413. Please raise it (10-20 MB).
+   - Also needed: the reply shapes of `GET /follows`, `GET /events/goings`, `GET /events/invitations`, `GET /contacts` (and `/pending`, `/sent`), `GET /users/list`, `GET /notifications` (its types, and how an invitation notification names the invitation) and `GET /notifications/unread-count`.
 2. **Confirm the list filters** in section 2. Add `city_id` (needed for the home city switcher), date filters for events, sorting, and an area search for the map.
 3. **Seed data.** Put test places and events on the server, or provide a staging server. Today both lists are empty.
-4. **Missing endpoints:** chat; profile stats (score, weekly activity, emotion totals, gold status); owner analytics; notification preferences; account deletion; changing email or phone; username, birthday and gender on the user; removing the profile photo; FAQ, support and report.
+4. **Missing endpoints:** chat; a user by id (the friend page); blocking and muting a person; who was already invited to an event; profile stats (score, weekly activity, emotion totals, gold status); owner analytics; notification preferences; account deletion; changing email or phone; username, birthday and gender on the user; removing the profile photo; FAQ, support and report.
 5. **Attractions:** how a regular user lists them (`/places/attractions` is admin only).
 6. **Confirm the assumptions:**
    - an emotion is `POST /reviews` with an emotion id;
@@ -388,14 +505,17 @@ Every phase is checked with the mock fallback **off**.
    - the List tab is sections and items.
 7. **Category translations:** the server has hy and ru names missing.
 8. **`/mobile` versions:** are `ios_version` and `android_version` the minimum supported version or the latest one? The app asks for an update only when `force_update` is on and the app is older, which is right for "minimum".
+9. **File uploads answer 500.** `POST /users/update-profile-image` and `POST /places` get 500 "Internal server error" from a signed-in app with a normal ~200 KB JPEG (2026-12-14). Please check the server log for those requests (likely the storage or upload config). Every create in the business flow needs an image, so this blocks Phase 5 and most of Phase 3 on the live server.
+
+10. **Password reset with a bad token answers 500.** `verify-forgot-password-code` with `{ code, token }` and `reset-password` with `{ password, token }` both answer 500 for a made-up token (2026-12-14); a 400 or 401 would let the app say "wrong or expired code". Also: what is the forgot-password reply's token field called, and does the code check return a new token for the reset?
 
 **For the team**
 1. **Data layer:** decided, RTK Query (Phase 0).
 2. **Unseen reply shapes:** either the backend developer documents them, or someone signs in on a dev build and saves the logged reply bodies (never tokens).
 3. **Business registration changes**, needed because `CreatePlaceMultipartDto` requires them:
-   - a city;
-   - a category and sub-category from the API instead of the hardcoded list;
-   - the name in three languages;
-   - a required cover image.
+   - ~~a city~~: done in Phase 5;
+   - ~~a category from the API instead of the hardcoded list~~: done in Phase 5. ~~A sub-category~~: done in Phase 6;
+   - the name in three languages: not yet (one name is sent for all three);
+   - ~~a required cover image~~: done in Phase 5.
 4. **Where to start:** recommended Phase 0, then Phase 1 and 2.
 5. **Shop and service sub-categories:** follow the server's grouping, or ask the backend to match the design.
