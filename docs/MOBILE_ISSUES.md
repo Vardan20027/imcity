@@ -45,7 +45,7 @@ Server-side problems are in [BACKEND_ISSUES.md](BACKEND_ISSUES.md). This file li
 | 18 | Low | Home / Services | The city switcher does nothing and disagrees with Services | Fixed (`city_id` now works) |
 | 19 | Low | Code and docs | Stale comments say events can't be searched | Fixed |
 | 20 | Low | Tests | No test for the event page's 404 | Fixed |
-| 21–24 | — | — | Older open items, carried forward | Open |
+| 21–24 | — | — | Older open items, carried forward | Partly fixed (see the end) |
 
 ---
 
@@ -343,7 +343,36 @@ How each issue was fixed, and what is left.
 **How it was checked:** Jest (185 pass), ESLint (0 errors), and the iOS simulator in Armenian. Nothing that writes was tapped: the heart (8) and the Join chips (4) are covered by tests only, and the break line (15) too, since the place opened had no breaks.
 
 **Left, or new:**
-- **Category counts ignore the city.** With a city picked, a tile can say 3 while its list shows "Արդյունք չկա". `/categories` and `/sub-categories` have no `city_id` (backend issue 4b).
+- **Category counts ignore the city.** With a city picked, a tile could say 3 while its list showed "Արդյունք չկա". `/categories` and `/sub-categories` ignore `city_id` (backend issue 4b). *(Second pass: the counts are now hidden while a city is picked.)*
 - **Home starts at "All cities", not the profile's city.** Decided 2026-12-19: keep it that way (`state/city.js`).
 - 21–24 above.
+
+## Open items, second pass (2026-12-19)
+
+What the app could do without the backend. Checked with Jest (208 pass), ESLint (0 errors), and in the iOS simulator signed in with Google (reads only). The typed address picker is covered by tests only.
+
+21. **Change password on a Google account: fixed in the app (seen).**
+    - On a Google session, Change password explains that the account has no password, instead of showing the form.
+    - Delete account skips its password step.
+    - "Google session" comes from Firebase (`useGoogleSession` in `services/firebase/googleAccount.js`). Signing out of the app signs out of Firebase, and an email sign-in or sign-up now signs out of it first, so an old Google user can't hide the form.
+    - Seen: on the Google session, Change password shows the notice.
+    - The backend question (backend issue 22) stays open: can a Google account set a password?
+22. **Linked accounts: fixed (seen: Google "Կցված է", no Apple row).**
+    - The Google row states "Կցված է" or "Կցված չէ", with no chevron and no tap (`SettingRow` `status`). Linking needs an endpoint that doesn't exist.
+    - The Apple row is gone: the app has no Apple sign-in and no Apple icon.
+23. **Map: fixed with `react-native-maps` 1.29.11 (2026-12-19).**
+    - It uses Apple Maps on iOS (no key) and Google Maps on Android. **Android needs a key:** set `MAPS_API_KEY` in `~/.gradle/gradle.properties`, a Google Maps SDK for Android key. Without it, the Android map is blank.
+    - A marker shows only at coordinates the server gave: place pages (Info tab), the event page (its location row now opens the map) and the owner's page.
+    - An address with no coordinates (Home cards) centres on the city it names, with no marker; there is no geocoding. From the centre tab, the map shows the profile's city. City centres are in `map/region.js`, because `/cities` has none.
+    - The business address picker: tap or drag the pin, and type the address. The pick fills `address`, `latitude` and `longitude`.
+    - This also fixes an older bug: the owner's edit form set only `location`, which `placeForm` never sends, so an edited address never reached the server. The save itself wasn't run (it writes).
+    - → opens the phone's maps app at the point, or searches for the address.
+    - **Seen in the simulator:** the map, and the event's pin at its coordinates. The base map tiles don't load on this simulator (`-1003`, Apple's map hosts can't be resolved there; the Mac resolves them, and the simulator's own Maps app stays black too), so the streets themselves weren't seen.
+24. **Profile: partly fixed.**
+    - The people bubble counts accepted contacts (`/contacts`), unless current-user ever sends a count.
+    - The body shows the user's own reviews that have photos (`/reviews/my`), with their own emotion marks. Tapping one opens the memory post (2026-12-20).
+    - `/reviews/my` answers `{ data: [], meta }` for the test account, which has no reviews yet. Its rows are unseen: they are read like `/reviews/{id}/place`, and where they name the place is a guess (`profile/memories.js`).
+    - Seen: the test account has no contacts, so the bubble shows no number, as it should.
+    - ✦ and messages stay blank: there's no endpoint (backend issue 23).
+- **Category counts with a city picked: fixed in the app (seen: none in Վանաձոր, back under All cities).** The tiles and sub-category rows hide their counts while a city is picked, since the counts are for every city (backend issue 4b).
 

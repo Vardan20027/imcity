@@ -21,6 +21,7 @@ const mockFirebase = {
 jest.mock('@react-native-firebase/auth', () => ({
   GoogleAuthProvider: { credential: idToken => ({ providerId: 'google.com', idToken }) },
   getAuth: jest.fn(() => ({ name: 'auth', currentUser: mockFirebase.currentUser })),
+  onAuthStateChanged: jest.fn(() => () => {}),
   signInWithCredential: (...args) => mockFirebase.signInWithCredential(...args),
   signOut: (...args) => mockFirebase.signOut(...args),
 }));
@@ -110,4 +111,19 @@ test('the Google client ids match GoogleService-Info.plist and google-services.j
   expect(plistValue('BUNDLE_ID')).toBe('org.reactjs.native.example.imcity');
   const infoPlist = fs.readFileSync(path.join(root, 'ios/imcity/Info.plist'), 'utf8');
   expect(infoPlist).toContain(plistValue('REVERSED_CLIENT_ID'));
+});
+
+describe('isGoogleSession', () => {
+  const { isGoogleSession } = require('../src/services/firebase/googleAccount');
+  afterEach(() => {
+    mockFirebase.currentUser = undefined;
+  });
+  test('a Firebase user from Google', () => {
+    mockFirebase.currentUser = { providerData: [{ providerId: 'google.com' }] };
+    expect(isGoogleSession()).toBe(true);
+  });
+  test('no Firebase user (an email sign-in)', () => {
+    mockFirebase.currentUser = null;
+    expect(isGoogleSession()).toBe(false);
+  });
 });

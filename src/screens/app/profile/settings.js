@@ -10,6 +10,7 @@ import { ROUT_NAMES } from '../../../constants/rout';
 import { useCreatedBusiness } from '../business/register/store';
 import CalendarModal from '../../../components/calendar/calendarModal';
 import { signOut } from '../../../services/api/auth';
+import { useGoogleSession } from '../../../services/firebase/googleAccount';
 import {
   BUSINESSES,
   CITIES,
@@ -659,7 +660,29 @@ const Rule = ({ ok, label }) => {
   );
 };
 
-export const ChangePasswordScreen = ({ navigation }) => {
+// A Google account has no password of its own: it signs in through Google.
+const GoogleNoPassword = ({ title, navigation }) => {
+  const t = useT();
+  return (
+    <Screen scroll>
+      <PageHeader title={title} onBack={() => navigation.goBack()} />
+      <View style={styles.form}>
+        <Text style={styles.bodyText}>
+          {t('Դուք մուտք եք գործել Google-ով, և ձեր հաշիվը գաղտնաբառ չունի: Գաղտնաբառը փոխվում է Google հաշվի կարգավորումներում:')}
+        </Text>
+      </View>
+    </Screen>
+  );
+};
+
+export const ChangePasswordScreen = ({ navigation }) =>
+  useGoogleSession() ? (
+    <GoogleNoPassword title="Փոխել գաղտնաբառը" navigation={navigation} />
+  ) : (
+    <ChangePasswordForm navigation={navigation} />
+  );
+
+const ChangePasswordForm = ({ navigation }) => {
   const t = useT();
   const { handleChangePassword } = useContainer();
   const [current, setCurrent] = useState('');
@@ -803,8 +826,12 @@ export const ConfirmMethodScreen = ({ navigation }) => {
   );
 };
 
+// Google says whether this session came from it; there is no way to link
+// or unlink an account yet, so the row only states it. The app has no Apple
+// sign-in, so there is no Apple row.
 export const LinkedAccountsScreen = ({ navigation }) => {
   const user = useProfile();
+  const google = useGoogleSession();
   return (
     <Screen scroll>
       <PageHeader title="Կցված հաշիվներ" onBack={() => navigation.goBack()} />
@@ -822,10 +849,7 @@ export const LinkedAccountsScreen = ({ navigation }) => {
         <SettingRow
           icon={<MIcon name={ICON_NAMES.SOCIAL.GOOGLE} width={normalize(22)} height={normalize(22)} />}
           label="Google"
-        />
-        <SettingRow
-          icon={<View style={styles.logoBlank} />}
-          label="Apple"
+          status={google ? 'Կցված է' : 'Կցված չէ'}
         />
       </View>
     </Screen>
@@ -954,12 +978,17 @@ export const PhoneCodeScreen = ({ navigation, route }) => {
 
 export const DeleteAccountScreen = ({ navigation }) => {
   const t = useT();
+  // A Google account has no password to confirm with.
+  const google = useGoogleSession();
   return (
   <Screen
     scroll
     footer={
       <View style={styles.footerBtn}>
-        <PrimaryButton label="Շարունակել" onPress={() => navigation.navigate(P.DELETE_PASSWORD)} />
+        <PrimaryButton
+          label="Շարունակել"
+          onPress={() => navigation.navigate(google ? P.DELETE_FINAL : P.DELETE_PASSWORD)}
+        />
       </View>
     }
   >

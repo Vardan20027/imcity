@@ -499,10 +499,10 @@ Every phase is checked with the mock fallback **off**.
   - **Add friends at onboarding.** Personal information (step 5) now opens Add friends instead of entering the app. It lists `/users/list` minus the user (id from current-user) and the people already asked (`/contacts/sent`). The plus sends `POST /contacts/request`, and the row then says "Ուղարկված է". A failed request shows under Continue. Continue enters the app and never waits on requests. The sample `data.js` is gone.
   - **Photo viewer.** Tapping a photo in a place's gallery tab opens it full screen (`src/components/photoViewer`): swipe, page dots, and an "n / total" counter. Figma's emotion row and "Էմոցիա | 2640" pill under the photo are left out: gallery photos carry no emotions or counts.
   - **Checked:** with Jest (`addFriend.test.js`, `placeScreen.test.js`). Add friends was also seen in a real Google sign-up on 2026-12-17 (the user confirmed it showed); sending a request from it wasn't checked. The viewer needs a place with photos, and uploads answer 500.
-- **Waiting on one real review on the server:** "Who reacted" (the list of people and their emotions) and the memory post (photos, emotions, text and place). `GET /reviews/{id}/{type}` exists but answers `{"reviews": []}`, so a row's shape is unseen.
-- **Needs your choice of library:** the map (`react-native-maps`, or the platform maps apps through links) and "finding you" before Share emotions (a geolocation library). Neither is installed.
+- **Waiting on one real review on the server:** "Who reacted" (the list of people and their emotions) and the memory post (photos, emotions, text and place). `GET /reviews/{id}/{type}` exists but answers `{"reviews": []}`, so a row's shape is unseen. *(Built 2026-12-19, see "Who reacted and the memory post" below.)*
+- **Needed a library, now built:** the map (`react-native-maps`, 2026-12-19) and "finding you" before Share emotions (`@react-native-community/geolocation`, 2026-12-20; see below).
 - **Blocked on the backend:** phone and SMS sign-up (no endpoint), share to friends (only event invites exist), chat, the ⋯ Hide and Delete menus, and score and stats.
-- **Deck corrections:** list sections now have a UI (Phase 6). Profile memories come from current-user's `memories` field, not `/reviews/my`; nothing in the app calls `/reviews/my`.
+- **Deck corrections:** list sections now have a UI (Phase 6). Profile memories come from current-user's `memories` field when it sends any, and otherwise from `/reviews/my` (since 2026-12-19).
 
 **Whole-app check (iOS simulator, 2026-12-18).** Not a phase. Signed in with the Google account, every tab and the profile and settings screens were opened in the simulator, with the app's log read afterwards.
 - **Works, no errors in the log and no failed requests:** the five tabs; categories and sub-categories with their counts (all 0); Contacts (All and Suggested), a suggested person's page; Messages and Invites tabs; notifications; Going; Settings and its City, Emotions (shows the three saved emotions), Notifications, Security, Change password, Linked accounts, Help and FAQ (rows expand), Edit profile (filled from the account) and Language (English and back).
@@ -514,9 +514,9 @@ Every phase is checked with the mock fallback **off**.
   - Linked accounts showed an empty phone row when there's no phone. It now reads "Հեռախոսահամար".
   - In English or Russian, "Create a business page", the password rules title, the phone-code prompt and the Share emotions screen's two headings stayed Armenian. They now go through `t()`; "Ի՞նչ զգացիք այստեղ" was added to `phrases.js`.
 - **Still open:**
-  - Change password asks for the current password, which a Google account doesn't have. What the server expects there is a backend question.
-  - The Google and Apple rows in Linked accounts have a chevron but do nothing, and Apple shows a grey box (no Apple icon in the app).
-  - The home city switcher and the Services header can show different cities: home's switch is local, Services shows the profile's city.
+  - ~~Change password asks for the current password, which a Google account doesn't have.~~ Fixed 2026-12-19: a Google session gets a notice instead (MOBILE_ISSUES #21). Whether a Google account can set a password is still a backend question.
+  - ~~The Google and Apple rows in Linked accounts have a chevron but do nothing.~~ Fixed 2026-12-19: Google states its status, the Apple row is gone (MOBILE_ISSUES #22).
+  - ~~The home city switcher and the Services header can show different cities.~~ Fixed: both read one shared choice (`src/state/city.js`), starting at All cities.
   - Taps sent quickly after a screen change are sometimes dropped in the simulator. That is the test driver, not the app.
 
 **Business screens translated (2026-12-18).** Not a phase. The business sign-up, the owner page, its settings, analytics, events, lists, the owner emotions screens and Share emotions now go through `t()`, with English and Russian for about 90 new strings in `phrases.js`.
@@ -570,7 +570,7 @@ Every phase is checked with the mock fallback **off**.
   - Shops and Services list their sub-categories from `/categories`, with counts from `/sub-categories`, and open each one's places.
   - Home search asks `/events` and `/places`.
 - **Filters:**
-  - One city for Home and Services (`state/city.js`), starting at "Բոլոր քաղաքները" (All cities), as decided on 2026-12-19; it is sent as `city_id` on Home, the place grids and Attractions. The category counts stay for all cities: `/categories` has no city filter.
+  - One city for Home and Services (`state/city.js`), starting at "Բոլոր քաղաքները" (All cities), as decided on 2026-12-19; it is sent as `city_id` on Home, the place grids and Attractions. The category counts are for all cities (`/categories` ignores `city_id`), so they are hidden while a city is picked (second pass).
   - The emotion chips are sent as `emotion_ids` on the same lists (and still filter what has loaded).
 - **Events:** an ended event shows "Ավարտված է" instead of Join and can't be joined; someone already going can still leave. The event page adds the category, the city, the end time and the gallery. No play or volume buttons on photos.
 - **Cards:** each card shows its own top three emotions (by count) on Home, the event page, place grids, Attractions, Going and Favorites. Category tiles show none.
@@ -589,7 +589,78 @@ Every phase is checked with the mock fallback **off**.
   - Nothing that writes was tapped: the heart and the Join chips are checked by tests only.
   - The break line was seen in tests only; the place opened has no breaks.
 
-## 5. Open questions
+### Open items, second pass (2026-12-19)
+
+- **Google accounts (21):** no password form and no password step on delete. Firebase tells the session's provider, and email sign-in and sign-up sign out of it first.
+- **Linked accounts (22):** the Google row states the link status; the Apple row is removed.
+- **Map (23):** a real map (`react-native-maps`).
+  - Markers at the server's coordinates: places, events, the owner's page.
+  - Addresses alone centre on their city.
+  - The picker sets the pin and a typed address (now sent as `address`, `latitude` and `longitude`).
+  - Android needs `MAPS_API_KEY`.
+- **Profile (24):**
+  - the contacts count is read from `/contacts`;
+  - memories are read from `/reviews/my` (`{data, meta}`; no rows seen yet).
+- **Category counts:** hidden while a city is picked.
+- **Checks:** Jest 208 pass. In the simulator (Google session, reads only): the password notice, Linked accounts, the map's city and Apple Maps, and the counts per city.
+
+### Who reacted and the memory post (2026-12-19)
+
+Built from Figma ("բիզնեսին կամ իվենթին էմոցիա թողածների ցուցակը", 6103:39729; "Nkarner details-user", 4365:25804) now that the server has real reviews (`GET /reviews/{id}/{place|event}`, rows with `user`, `emotions`, `images`, `text`, `likes_count`). Reads only. Code in `src/screens/app/reviews`.
+- **Who reacted ("Էմոցիաներ · N մարդ"):**
+  - Everyone who reviewed the place or event, once each, with all the emotions they left (`reactors()`), and a name search.
+  - Opens from the attraction page's Էմոցիա pill, the event page's emotion marks, and "Տեսնել բոլորին" at the bottom of the place page's emotion breakdown sheet (added 2026-12-20).
+  - A row opens the person's page (a new root route, `PersonScreen`, the same screen as the friend page). It offers no "add", since who they are to the user isn't known; the user's own row opens nothing.
+  - Asks for up to 100 reviews (`limit=100`).
+- **Memory post:** one review as a post.
+  - It shows the place's logo and name, swipeable full-size photos (`original`) with dots, the review's emotions, share, the Էմոցիա pill with the review's likes, the author (opens their page), the text with "ավելին", and the place's address.
+  - Opens from the attraction page's memory tiles.
+  - Left out from Figma: the reactor bubbles on the photo (a review has no list of who reacted to it), the ⋯ menu (no endpoint), and video.
+- **Shared fix:** `PageHeader` centres a custom (element) title; before, it was drawn inside a `Text` and sat left.
+- **Profile memories (2026-12-20):** the profile's own memories (built from `/reviews/my`) open the memory post too (`openMemory` in `profile/memories.js`). The author falls back to the profile's own name and photo, since a `/reviews/my` row may leave its user out; the location row shows the city. Sample memories still open the older memory page. Checked by a test only: the test account has no reviews.
+- **Counts differ:** the breakdown sheet's totals (`/reviews/{id}/place/emotion-counts`) are larger than the people listed (only those who left a review). Ռեստորան Նաիրի: 21 🔥 in the sheet, 4 people in the list. Emotions given without a review have no endpoint that says who gave them (asked in `BACKEND_ISSUES.md` #28).
+- **Checked:**
+  - Jest: `reviewScreens.test.js` (6 tests) and one in `eventScreen.test.js`.
+  - iOS simulator (Armenian):
+    - Սպա Հին քաղաք → Էմոցիա → "1 մարդ", Armen Melkonyan ♥ → their page.
+    - Սպա Մասիս → Karen Avetisyan's memory: 2 photos (swiped), emotions, likes 2, text, address.
+  - The event entry is checked by a test (`eventScreen.test.js`), not in the simulator.
+    - Ռեստորան Նաիրի → emotion totals → Տեսնել բոլորին → "4 մարդ" (checked 2026-12-20; test in `placeScreen.test.js`).
+
+### "Finding you" before Share emotions (2026-12-20)
+
+Built from Figma (6379:59043 "Որոշվում է ձեր գտնվելու վայրը", 6387:72245 "you can't share emotions until your location is confirmed").
+- **Library:** `@react-native-community/geolocation` 3.4.0 (a TurboModule). The library you approved, `react-native-geolocation-service`, was last released in 2022 and has no new-architecture support, and this app runs the new architecture only.
+  - **iOS:** `NSLocationWhenInUseUsageDescription` was empty; it now says (Armenian) that location confirms you're at the place when you share emotions. "While in use" only, no background updates.
+  - **Android:** `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` in the manifest; the library asks at runtime. Not built.
+- **Flow (`business/share.js`, `services/location.js`):**
+  - A server place with coordinates opens on the check: the place's logo and name, a spinner and "Որոշվում է ձեր գտնվելու վայրը".
+  - Within 300 m of the place (plus the phone's reported accuracy, up to 500 m), the form shows.
+  - Farther, or no fix: Figma's "can't share" state, with "Ստուգել լոկացիան" to look again.
+  - Permission refused: the same state plus "Թույլատրեք տեղորոշումը կարգավորումներում"; the button opens the phone's Settings, and coming back checks again.
+  - No coordinates on the place (or the sample place): nothing to compare with, so the form shows straight away.
+  - The place page now passes `logo`, `latitude` and `longitude` to the screen.
+- **Not done by the server:** the check is the app's only. `POST /reviews` doesn't take or verify a position.
+- **Checked:**
+  - Jest (`shareEmotions.test.js`: distance, the four states, Settings, no coordinates).
+  - iOS simulator, Ռեստորան Նաիրի (nothing sent):
+    - The system prompt shows the new Armenian text.
+    - "Don't Allow" → the "can't share" state with the Settings hint.
+    - Allowed, simulated 3.3 km away → the "can't share" state, no hint.
+    - Simulated at the restaurant → "Ստուգել լոկացիան" → the form.
+  - The spinner was too quick to catch in the simulator; the test covers it.
+  - **Android (2026-12-20):** first build on this Mac: `./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a` succeeded (3 min) with `react-native-maps` and the location library. It installs and runs on the `Pixel_4_API_34` emulator, up to sign-in, with no native errors in logcat. After you signed in (email), checked on the emulator with reads only:
+      - **Memory post:** Պատկերասրահ Վերնիսաժ → Levon Melkonyan's memory, 2 photos swiped.
+      - **Who reacted:** "5 մարդ" from the Էմոցիա pill, and "4 մարդ" from Ռեստորան Նաիրի's "Տեսնել բոլորին". Two avatars were blank on the first load and showed on reopening; the URLs answer 200, so the first fetch was just slow.
+      - **Share emotions:**
+        - Android's own permission prompt appears; "While using the app" was chosen.
+        - Far → "can't share"; at the restaurant → the form.
+      - **Map:** blank with no `MAPS_API_KEY` (logcat: "Authorization failure"); no crash, and the address and → show. The pin doesn't draw without a key either.
+    - **Fixed from this check:** "Ստուգել լոկացիան" reused the phone's last fix (up to 60 s old), so a user who had just walked in got the old "far" answer again. Every check after the first now asks for a new fix (`maximumAge: 0`). Seen on the emulator: far, then near → the form.
+    - Seed coordinates ignore the city (BACKEND_ISSUES #17), so on seed data the pins and the check use the wrong town.
+    - Metro: the emulator looks for `10.0.2.2:8081` (the Mac's 8081, another project's Metro). This app's Metro runs on 8083, so the emulator copy is pointed there through its dev setting `debug_http_host` = `10.0.2.2:8083` (in-app: Dev menu → Change bundle location).
+
+
 
 **For the backend developer**
 1. **Document the DTOs.** Add `@ApiProperty` to the ~20 DTOs with no fields (API.md §5), and add response schemas for at least sign-in, current-user, refresh, update-profile-image, goings, invitations, notifications, contacts, follows and reviews.

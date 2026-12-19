@@ -5,6 +5,7 @@ import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { normalize } from '../../../assets/deviceInfo/normalize';
 import { ROUT_NAMES } from '../../../constants/rout';
 import { MEMORIES } from './data';
+import { openMemory } from './memories';
 import {
   ChatBubbleIcon,
   DotsIcon,
@@ -17,6 +18,7 @@ import {
 import { EmotionSheet, MemoryGrid, Screen, StatRow } from './parts';
 import { P } from './routes';
 import styles from './styles';
+
 import NotificationBell from '../../../components/notificationBell';
 import { formatBirthday } from '../../../utils/birthday';
 import { useT } from '../../../locales/useT';
@@ -145,7 +147,7 @@ const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, addError, added }
       {memories.length ? (
         <MemoryGrid
           items={memories}
-          onPress={item => navigation.navigate(P.MEMORY, { memory: item, user })}
+          onPress={item => openMemory(navigation, item, user)}
         />
       ) : null}
       <EmotionSheet

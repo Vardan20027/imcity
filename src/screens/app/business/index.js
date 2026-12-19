@@ -322,6 +322,9 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
               entityId: placeId,
               name,
               cover: place.image || place.logo,
+              logo: place.logo,
+              latitude: place.latitude,
+              longitude: place.longitude,
             })
           }
         >
@@ -343,7 +346,19 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
         {tab === 'event' ? <PlaceEvents placeId={placeId} list={events} /> : null}
         {tab === 'list' ? <PlaceList placeId={placeId} list={items} /> : null}
       </ScrollView>
-      <EmotionSheet visible={breakdown} emotions={bars} onClose={() => setBreakdown(false)} />
+      <EmotionSheet
+        visible={breakdown}
+        emotions={bars}
+        onClose={() => setBreakdown(false)}
+        onSeeAll={
+          placeId
+            ? () => {
+                setBreakdown(false);
+                navigation.navigate(ROUT_NAMES.REACTORS, { entityId: placeId, entityType: 'place' });
+              }
+            : undefined
+        }
+      />
     </SafeAreaView>
   );
 };

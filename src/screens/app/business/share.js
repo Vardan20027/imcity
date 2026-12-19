@@ -1,5 +1,16 @@
-import React, { useState } from 'react';
-import { View, Text, Image, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  AppState,
+  Image,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MIcon from '../../../components/svgs';
 import { normalize } from '../../../assets/deviceInfo/normalize';
@@ -13,6 +24,9 @@ import { logActionError } from '../../../state/api/useActions';
 import { nameOf, numericId } from '../../../state/reads/shape';
 import { useT } from '../../../locales/useT';
 import styles from './owner/styles';
+import { checkPresence, hasPoint } from '../../../services/location';
+import { PinOffIcon } from './icons';
+import { COLORS, Fonts } from '../../../assets/rootStyles';
 
 const hotel = require('../../../assets/images/home/hotel.png');
 
@@ -38,7 +52,81 @@ export const useEmotionChoices = () => {
   };
 };
 
-// Opened from a place page with { entityType, entityId, name, cover }: the
+// "Are you here?" (Figma "Որոշվում է ձեր գտնվելու վայրը"): a real place with
+// coordinates is shared only from near it. 'checking' | 'here' | 'far' |
+// 'denied' | 'unknown'. Without coordinates (or the sample place) there is
+// nothing to compare with, so the form shows straight away.
+export const usePresence = (point, needed) => {
+  const [state, setState] = useState(needed ? 'checking' : 'here');
+  // After the first look, every check asks for a new fix.
+  const [fresh, setFresh] = useState(false);
+  const lat = point?.latitude;
+  const lng = point?.longitude;
+  useEffect(() => {
+    if (state !== 'checking') return undefined;
+    let live = true;
+    checkPresence({ latitude: lat, longitude: lng }, { fresh }).then(result => {
+      if (live) setState(result);
+    });
+    return () => {
+      live = false;
+    };
+  }, [state, lat, lng, fresh]);
+  // Back from the phone's Settings after allowing location: check again.
+  useEffect(() => {
+    if (state !== 'denied') return undefined;
+    const sub = AppState.addEventListener('change', next => {
+      if (next === 'active') {
+        setFresh(true);
+        setState('checking');
+      }
+    });
+    return () => sub.remove();
+  }, [state]);
+  const retry = () => {
+    if (state === 'denied') {
+      Linking.openSettings().catch(() => {});
+      return;
+    }
+    setFresh(true);
+    setState('checking');
+  };
+  return { state, retry };
+};
+
+const PresenceStep = ({ state, name, logo, onRetry }) => {
+  const t = useT();
+  const checking = state === 'checking';
+  return (
+    <View style={local.presence} testID={`presence-${state}`}>
+      <View style={local.presenceTop}>
+        <View style={local.logo}>{logo ? <Image source={logo} style={local.logoImage} /> : null}</View>
+        <Text style={local.place} numberOfLines={2}>
+          {name}
+        </Text>
+        <View style={local.mark}>
+          {checking ? <ActivityIndicator size="large" color="#9A9A9A" /> : <PinOffIcon />}
+        </View>
+        <Text style={local.message}>
+          {checking
+            ? t('Որոշվում է ձեր գտնվելու վայրը')
+            : t('Դուք չեք կարող կիսվել էմոցիաներով, քանի դեռ ձեր գտնվելու վայրը հաստատված չէ:')}
+        </Text>
+        {state === 'denied' ? (
+          <Text style={local.hint}>{t('Թույլատրեք տեղորոշումը կարգավորումներում')}</Text>
+        ) : null}
+      </View>
+      {checking ? null : (
+        <View testID="presence-retry">
+          <PrimaryButton label="Ստուգել լոկացիան" onPress={onRetry} />
+        </View>
+      )}
+    </View>
+  );
+};
+
+// Opened from a place page with { entityType, entityId, name, cover, logo,
+// latitude, longitude }: the
 // emotions go to the server as a review (POST /reviews). Without an id (the
 // sample place) nothing is sent, as before.
 const ShareEmotionsScreen = ({ navigation, route }) => {
@@ -60,6 +148,8 @@ const ShareEmotionsScreen = ({ navigation, route }) => {
   const [note, setNote] = useState('');
   const [pub, setPub] = useState(true);
   const [done, setDone] = useState(false);
+  const point = { latitude: params.latitude, longitude: params.longitude };
+  const presence = usePresence(point, real && hasPoint(point));
 
   const pickPhoto = async () => {
     if (!real) {
@@ -116,6 +206,20 @@ const ShareEmotionsScreen = ({ navigation, route }) => {
       return next;
     });
   };
+
+  if (presence.state !== 'here') {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+        <PageHeader title="Կիսվել էմոցիաներով" onBack={() => navigation.goBack()} />
+        <PresenceStep
+          state={presence.state}
+          name={name}
+          logo={params.logo || photo}
+          onRetry={presence.retry}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -190,5 +294,60 @@ const ShareEmotionsScreen = ({ navigation, route }) => {
     </SafeAreaView>
   );
 };
+
+const local = StyleSheet.create({
+  presence: {
+    flex: 1,
+    paddingHorizontal: normalize(16),
+    paddingBottom: normalize(16),
+    justifyContent: 'space-between',
+  },
+  presenceTop: {
+    alignItems: 'center',
+    paddingTop: normalize(40),
+  },
+  logo: {
+    width: normalize(88),
+    height: normalize(88),
+    borderRadius: normalize(44),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#DADADA',
+    overflow: 'hidden',
+    backgroundColor: '#F6F6F6',
+  },
+  logoImage: {
+    width: '100%',
+    height: '100%',
+  },
+  place: {
+    marginTop: normalize(16),
+    fontFamily: Fonts.arm.semi_bold,
+    fontSize: normalize(24),
+    lineHeight: normalize(30),
+    color: COLORS.black[50],
+    textAlign: 'center',
+  },
+  mark: {
+    marginTop: normalize(40),
+    height: normalize(40),
+    justifyContent: 'center',
+  },
+  message: {
+    marginTop: normalize(16),
+    maxWidth: normalize(280),
+    fontFamily: Fonts.arm.regular,
+    fontSize: normalize(13),
+    lineHeight: normalize(18),
+    color: '#4A4A4A',
+    textAlign: 'center',
+  },
+  hint: {
+    marginTop: normalize(8),
+    fontFamily: Fonts.arm.regular,
+    fontSize: normalize(12),
+    color: '#9A9A9A',
+    textAlign: 'center',
+  },
+});
 
 export default ShareEmotionsScreen;

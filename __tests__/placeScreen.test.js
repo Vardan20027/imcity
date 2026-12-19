@@ -47,10 +47,10 @@ const place = require('./fixtures/guessed/place-detail.json');
 const texts = renderer =>
   renderer.root.findAllByType(Text).map(node => [].concat(node.props.children).join(''));
 
-const render = async () => {
+const render = async (navigation = { navigate: jest.fn(), goBack: jest.fn() }) => {
   let renderer;
   await ReactTestRenderer.act(async () => {
-    renderer = ReactTestRenderer.create(<BusinessScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />);
+    renderer = ReactTestRenderer.create(<BusinessScreen navigation={navigation} />);
   });
   return renderer;
 };
@@ -106,6 +106,20 @@ test('the emotion totals open the count for each emotion', async () => {
   const shown = texts(renderer);
   expect(shown).toContain('Էմոցիաներ');
   expect(shown.filter(text => text === '5')).toHaveLength(2);
+});
+
+test('the breakdown sheet links to everyone who left an emotion', async () => {
+  api.useGetPlaceQuery.mockReturnValue({ isSuccess: true, currentData: place });
+  const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+  const renderer = await render(navigation);
+  await ReactTestRenderer.act(async () => {
+    renderer.root.findByProps({ testID: 'place-emotion-totals' }).props.onPress();
+  });
+  expect(texts(renderer)).toContain('Տեսնել բոլորին');
+  await ReactTestRenderer.act(async () => {
+    renderer.root.findAllByProps({ testID: 'emotions-see-all' })[0].props.onPress();
+  });
+  expect(navigation.navigate).toHaveBeenCalledWith('ReactorsScreen', { entityId: 12, entityType: 'place' });
 });
 
 test('a gallery photo opens the full-screen viewer at that photo', async () => {

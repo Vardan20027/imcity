@@ -35,6 +35,7 @@ Found while testing the mobile app against `https://api.imcity.am` with the seed
 | 16 | Low | Working times | No GET endpoint, and `breaks` is undocumented | Open (GET is still 404) |
 | 17 | Low | Seed data | Placeholder content that may confuse testing | Open |
 | 18–27 | — | — | Older open items, carried forward (not retested) | Open; 26 (attractions, admin only) still 401 |
+| 28 | Medium | `GET /reviews/{id}/{type}/emotion-counts` | **New (2026-12-20):** the counts are far larger than the reviews, and no endpoint lists who left the other emotions | Open |
 
 ### 4b. Category counts can't follow the city (Medium, new)
 
@@ -42,6 +43,7 @@ Found while testing the mobile app against `https://api.imcity.am` with the seed
 - **Actual:** `city_id` is accepted (200), but the counts don't change: they are for all cities.
 - **Expected:** accept `city_id` and count only that city's places.
 - **Why it matters:** the app's city switcher now filters the lists by `city_id`. With Վանաձոր picked, the Furniture row says 3 but its list is empty.
+- **Meanwhile:** the app hides the counts while a city is picked. Once `city_id` filters them, it can show them again.
 
 ---
 
@@ -241,6 +243,9 @@ Found while testing the mobile app against `https://api.imcity.am` with the seed
   - The social links point to accounts that don't exist.
 - **Odd category:** event 1 ("Jazz Night", "Джазовый вечер") is in the event category "Exhibition".
 - **Date spread:** event dates run from 2026-10-27, so some are already past. That's useful for testing issue 3, as long as it's deliberate.
+- **Coordinates don't match the city (seen 2026-12-20):** all 120 places have `latitude`/`longitude`, but they ignore the place's city. Most sit 1–7 km from central Yerevan, whatever the city; others are scattered up to 157 km away.
+  - Repro: `curl 'https://api.imcity.am/places/109'` is in Vanadzor (address "111 Sayat-Nova St., Վանաձոր") at `40.1787, 44.4751`, which is central Yerevan. Vanadzor is about 70 km north.
+  - Why it matters now: the app puts the place's pin on the map at these coordinates, and Share emotions only opens within about 300 m of them. On seed data the pin and the check point to the wrong town.
 
 ---
 
@@ -291,11 +296,15 @@ Please also add response schemas for:
 
 ### 22. Change password for Google accounts (Medium)
 
+**Status (2026-12-19):** the app now hides the password form for Google sessions. The question stays: can a Google account set a password, and what does `/users/change-password` expect?
+
 **Last seen 2026-12-18, not retested.**
 - Change password asks for the current password, which an account created with Google doesn't have.
 - What should the app send for those accounts? Or should it hide the screen?
 
 ### 23. Missing endpoints (Medium)
+
+**Note (2026-12-19):** the app now reads `/reviews/my` for the profile's memories. It answers `{data, meta}`; please document a row, and say where it names its place.
 
 **Last seen 2026-12-18.** No endpoint exists for:
 - **Social:** chat; a user by id (the friend's page); blocking and muting a person; who was already invited to an event.
@@ -324,6 +333,20 @@ Please also add response schemas for:
 **Rechecked 2026-12-19.**
 - `/reviews/{id}/place/emotion-counts` includes zero rows; `/places/{id}` → `emotions` leaves them out.
 - The numbers agree. Just keep them consistent if one changes.
+
+### 28. Who left an emotion: counts don't match any list (Medium, new)
+
+**Seen 2026-12-20.**
+- **Repro:**
+  - `curl 'https://api.imcity.am/reviews/109/place/emotion-counts'` adds up to 37 emotions (21 for emotion 2).
+  - `curl 'https://api.imcity.am/reviews/109/place?limit=100'` has 4 reviews from 4 people (`meta.total` 4).
+  - Every place checked is the same; for example, place 92 counts 59 emotions from 5 reviews.
+- **Why it matters:** the app's new "Who reacted" screen (from Figma) lists the people behind a place's or event's emotions. It can only build that list from reviews, so it shows 4 people under a sheet that says 21 🔥.
+- **Questions:**
+  1. Where do the extra counts come from: emotions left without a review, or seed numbers with no rows behind them?
+  2. If they are real emotions: please add a list of who left them, e.g. `GET /reviews/{id}/{place|event}/reactors?page&limit&search` → `{data: [{user: {id, first_name, last_name, avatar}, emotion_ids: [..]}], meta}`, one row per person, with `search` on the name.
+  3. If they are seed numbers: please derive the counts from the stored emotions, so the totals and the list agree.
+- **Meanwhile:** the app lists the people who left a review, with every emotion they left.
 
 ---
 

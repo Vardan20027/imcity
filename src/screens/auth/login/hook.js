@@ -154,6 +154,9 @@ function useContainer() {
       birthday: '',
       gender: '',
     });
+    // An email account: leave any Google/Firebase user behind, since Settings
+    // reads it as "this session came from Google" (useGoogleSession).
+    await signOutOfGoogle();
     const response = await dispatch(
       userSignUp(signUpPayload({ email, password, firstName: first_name, lastName: last_name })),
     ).unwrap();
@@ -175,6 +178,8 @@ function useContainer() {
     if (errors) return { errors };
 
     try {
+      // As for sign-up: an email session must not look like a Google one.
+      await signOutOfGoogle();
       const response = await dispatch(
         userSignIn({ email: trimmedEmail, password }),
       ).unwrap();

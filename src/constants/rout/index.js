@@ -18,4 +18,7 @@ export const ROUT_NAMES = {
   BUSINESS_INFO: 'BusinessInfo',
   SHARE_EMOTIONS: 'ShareEmotions',
   MAP: 'MapScreen',
+  REACTORS: 'ReactorsScreen',
+  MEMORY_POST: 'MemoryPost',
+  PERSON: 'PersonScreen',
 };

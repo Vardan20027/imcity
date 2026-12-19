@@ -380,7 +380,18 @@ export const api = createApi({
 
     // A place's or event's public reviews: { reviews: [...], meta }.
     getReviews: build.query({
-      query: ({ entityId, entityType = 'place' }) => `/reviews/${entityId}/${entityType}`,
+      query: ({ entityId, entityType = 'place', limit }) => ({
+        url: `/reviews/${entityId}/${entityType}`,
+        params: limit ? { limit } : undefined,
+      }),
+      transformResponse: payload => (Array.isArray(payload?.reviews) ? payload.reviews : toList(payload)),
+      providesTags: ['Review'],
+    }),
+
+    // The signed-in user's own reviews: the profile's memories.
+    getMyReviews: build.query({
+      query: () => '/reviews/my',
+      // Seen 2026-12-19 as { data: [], meta } (no rows yet).
       transformResponse: payload => (Array.isArray(payload?.reviews) ? payload.reviews : toList(payload)),
       providesTags: ['Review'],
     }),
@@ -487,6 +498,7 @@ export const {
   useMarkNotificationReadMutation,
   useMarkAllNotificationsReadMutation,
   useGetContactsQuery,
+  useGetMyReviewsQuery,
   useGetIncomingRequestsQuery,
   useGetSentRequestsQuery,
   useGetUsersQuery,

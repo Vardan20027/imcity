@@ -14,6 +14,7 @@ import {
   StatRow,
 } from './parts';
 import { P } from './routes';
+import { EmotionMarks as ServiceMarks } from '../services/parts';
 import styles from './styles';
 
 const ringBox = size => [styles.ringCenter, { width: size, height: size }];
@@ -147,7 +148,11 @@ export const MemoryDetailScreen = ({ navigation, route }) => {
         <View style={styles.detailHero} />
       )}
       <View style={styles.detailBody}>
-        <EmotionMarks size={16} />
+        {memory?.emotionIds ? (
+          <ServiceMarks ids={memory.emotionIds} size={16} />
+        ) : (
+          <EmotionMarks size={16} />
+        )}
         <Text style={styles.detailTitle}>{memory?.place}</Text>
         <View style={styles.cityRow}>
           <PinIcon size={14} color="#8E8C8C" />

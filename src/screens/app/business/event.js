@@ -74,6 +74,8 @@ const useEventPost = eventId => {
       category: event.category,
       details: event.description || event.about,
       location: [event.address, event.city].filter(Boolean).join(', '),
+      latitude: event.latitude,
+      longitude: event.longitude,
       phone: event.phone,
       website: event.place?.website,
       price: formatPrice(event.price),
@@ -146,7 +148,20 @@ const EventView = ({ navigation, post, sample }) => {
   const rows = [
     post.category ? { key: 'category', icon: null, text: t(post.category) } : null,
     post.endsOn ? { key: 'end', icon: <ClockIcon />, text: `${t('Ավարտ')} · ${post.endsOn}` } : null,
-    post.location ? { key: 'location', icon: <PinIcon />, text: t(post.location), bold: true } : null,
+    post.location
+      ? {
+          key: 'location',
+          icon: <PinIcon />,
+          text: t(post.location),
+          bold: true,
+          onPress: () =>
+            navigation.navigate(ROUT_NAMES.MAP, {
+              address: post.location,
+              latitude: post.latitude,
+              longitude: post.longitude,
+            }),
+        }
+      : null,
     post.phone ? { key: 'phone', icon: <PhoneIcon />, text: post.phone } : null,
     post.website ? { key: 'website', icon: <WebIcon />, text: post.website, bold: true } : null,
   ].filter(Boolean);
@@ -187,11 +202,21 @@ const EventView = ({ navigation, post, sample }) => {
           <MediaOverlays item={{ ...post, type: 'event', reactors }} showPills={Boolean(post.date)} />
         </View>
         <View style={styles.eventActions}>
-          <EmotionMarks
-            ids={sample ? undefined : post.emotions || []}
-            size={24}
-            style={styles.eventEmotions}
-          />
+          {/* The emotions open "Who reacted" for a server event. */}
+          <TouchableOpacity
+            testID="event-emotions"
+            activeOpacity={0.7}
+            disabled={sample || post.apiId == null}
+            onPress={() =>
+              navigation.navigate(ROUT_NAMES.REACTORS, { entityId: post.apiId, entityType: 'event' })
+            }
+          >
+            <EmotionMarks
+              ids={sample ? undefined : post.emotions || []}
+              size={24}
+              style={styles.eventEmotions}
+            />
+          </TouchableOpacity>
           <View style={styles.eventActionsRight}>
             <TouchableOpacity
               activeOpacity={0.7}
@@ -240,12 +265,19 @@ const EventView = ({ navigation, post, sample }) => {
             </View>
           ) : null}
           {rows.map(row => (
-            <View key={row.key} style={styles.eventInfoRow}>
+            <TouchableOpacity
+              key={row.key}
+              testID={`event-row-${row.key}`}
+              style={styles.eventInfoRow}
+              disabled={!row.onPress}
+              onPress={row.onPress}
+              activeOpacity={0.7}
+            >
               <View style={styles.eventInfoIcon}>{row.icon}</View>
               <Text style={[styles.eventInfoText, row.bold && styles.eventInfoTextBold]}>
                 {row.text}
               </Text>
-            </View>
+            </TouchableOpacity>
           ))}
           {post.price ? <Text style={styles.price}>{post.price}</Text> : null}
         </View>

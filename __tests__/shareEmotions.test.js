@@ -8,6 +8,10 @@ import ShareEmotionsScreen from '../src/screens/app/business/share';
 // review request stubbed. Nothing can open it in the app yet (no places).
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }) => children }));
 jest.mock('react-native-image-picker', () => ({ launchImageLibrary: jest.fn() }));
+jest.mock('@react-native-community/geolocation', () => ({
+  setRNConfiguration: jest.fn(),
+  getCurrentPosition: jest.fn(),
+}));
 jest.mock('../src/assets/deviceInfo', () => ({
   deviceInfo: { ios: true, deviceWidth: 390, deviceHeight: 844, hasNotch: false },
 }));
@@ -40,13 +44,13 @@ const texts = renderer =>
   renderer.root.findAllByType(Text).map(node => [].concat(node.props.children).join(''));
 
 let send;
-const render = async () => {
+const render = async (extra = {}) => {
   let renderer;
   await ReactTestRenderer.act(async () => {
     renderer = ReactTestRenderer.create(
       <ShareEmotionsScreen
         navigation={{ goBack: jest.fn() }}
-        route={{ params: { entityType: 'place', entityId: 12, name: 'Hotel' } }}
+        route={{ params: { entityType: 'place', entityId: 12, name: 'Hotel', ...extra } }}
       />,
     );
   });
@@ -106,4 +110,82 @@ test("nothing is sent before the server's emotions load", async () => {
 
   expect(send).not.toHaveBeenCalled();
   expect(texts(renderer)).toContain('Չհաջողվեց պահպանել');
+});
+
+// --- "Are you here?" before the form (Figma "Որոշվում է ձեր գտնվելու վայրը").
+describe('location check', () => {
+  const Geolocation = require('@react-native-community/geolocation');
+  const { Linking } = require('react-native');
+  const { distanceMeters, isNear, hasPoint } = require('../src/services/location');
+  const place = { latitude: 40.1811, longitude: 44.5136 };
+  const fixAt = (latitude, longitude, accuracy = 20) =>
+    Geolocation.getCurrentPosition.mockImplementation(success =>
+      success({ coords: { latitude, longitude, accuracy } }),
+    );
+  const has = (renderer, testID) => renderer.root.findAllByProps({ testID }).length > 0;
+
+  test('distance and "near"', () => {
+    // About 1.1 km per 0.01° of latitude.
+    expect(Math.round(distanceMeters(place, { latitude: 40.1911, longitude: 44.5136 }))).toBe(1112);
+    expect(isNear(place, { latitude: 40.1831, longitude: 44.5136, accuracy: 10 })).toBe(true); // ~220 m
+    expect(isNear(place, { latitude: 40.1911, longitude: 44.5136, accuracy: 10 })).toBe(false);
+    // A rough fix gets its accuracy as slack, up to 500 m.
+    expect(isNear(place, { latitude: 40.1871, longitude: 44.5136, accuracy: 400 })).toBe(true); // ~670 m
+    expect(hasPoint({ latitude: 0, longitude: 0 })).toBe(false);
+    expect(hasPoint({})).toBe(false);
+  });
+
+  test('at the place: the form shows', async () => {
+    fixAt(40.1812, 44.5137);
+    const renderer = await render(place);
+    expect(texts(renderer)).toContain('Ի՞նչ զգացիք այստեղ');
+    expect(Geolocation.setRNConfiguration).toHaveBeenCalledWith(
+      expect.objectContaining({ authorizationLevel: 'whenInUse', enableBackgroundLocationUpdates: false }),
+    );
+  });
+
+  test('while looking: the spinner and its text, no form', async () => {
+    Geolocation.getCurrentPosition.mockImplementation(() => {});
+    const renderer = await render(place);
+    expect(has(renderer, 'presence-checking')).toBe(true);
+    expect(texts(renderer)).toContain('Որոշվում է ձեր գտնվելու վայրը');
+    expect(texts(renderer)).not.toContain('Ի՞նչ զգացիք այստեղ');
+  });
+
+  test('far away: no form; "Check location" looks again', async () => {
+    fixAt(40.2811, 44.5136);
+    const renderer = await render(place);
+    expect(has(renderer, 'presence-far')).toBe(true);
+    expect(texts(renderer)).toContain(
+      'Դուք չեք կարող կիսվել էմոցիաներով, քանի դեռ ձեր գտնվելու վայրը հաստատված չէ:',
+    );
+    fixAt(40.1811, 44.5136);
+    await ReactTestRenderer.act(async () =>
+      renderer.root.findByProps({ testID: 'presence-retry' }).findByProps({ testID: 'send' }).props.onPress(),
+    );
+    expect(texts(renderer)).toContain('Ի՞նչ զգացիք այստեղ');
+    // The first look may reuse a recent fix; "Check location" asks for a new one.
+    const ages = Geolocation.getCurrentPosition.mock.calls.map(call => call[2].maximumAge);
+    expect(ages[0]).toBe(60000);
+    expect(ages[ages.length - 1]).toBe(0);
+  });
+
+  test('permission denied: says so, and the button opens Settings', async () => {
+    Geolocation.getCurrentPosition.mockImplementation((success, fail) => fail({ code: 1 }));
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    const renderer = await render(place);
+    expect(has(renderer, 'presence-denied')).toBe(true);
+    expect(texts(renderer)).toContain('Թույլատրեք տեղորոշումը կարգավորումներում');
+    await ReactTestRenderer.act(async () =>
+      renderer.root.findByProps({ testID: 'presence-retry' }).findByProps({ testID: 'send' }).props.onPress(),
+    );
+    expect(open).toHaveBeenCalled();
+  });
+
+  test('no coordinates: nothing to compare, the form shows without asking', async () => {
+    Geolocation.getCurrentPosition.mockClear();
+    const renderer = await render();
+    expect(texts(renderer)).toContain('Ի՞նչ զգացիք այստեղ');
+    expect(Geolocation.getCurrentPosition).not.toHaveBeenCalled();
+  });
 });

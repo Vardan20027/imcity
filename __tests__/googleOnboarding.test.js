@@ -73,3 +73,13 @@ test('lacksCity counts only an explicit empty city', () => {
   expect(lacksCity({})).toBe(false);
   expect(lacksCity(null)).toBe(false);
 });
+
+test('an email sign-in leaves Firebase first, so it never reads as a Google session', async () => {
+  const { signOutOfGoogle } = require('../src/services/firebase/googleAccount');
+  signOutOfGoogle.mockClear();
+  mockCurrentUser = { access_token: 'x', email_verified: true, user: { id: 8 } };
+  const result = await useContainer().handleLoginAction({ email: 'a@example.invalid', password: 'Secret123' });
+  expect(result).toEqual({ ok: true });
+  expect(signOutOfGoogle).toHaveBeenCalledTimes(1);
+  expect(setAuthenticated).toHaveBeenCalledWith(true);
+});

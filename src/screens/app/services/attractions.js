@@ -25,6 +25,7 @@ import { USE_MOCKS } from '../../../state/api/mocks';
 import { nearEnd, useDebounced, useLoadPastFilter, usePagedList } from '../../../state/api/paging';
 import { mapPlace, mapReview } from '../../../state/api/content';
 import { useFollow } from '../../../state/api/useActions';
+import { personOf } from '../../../state/api/social';
 import { useCity } from '../../../state/city';
 import { useT } from '../../../locales/useT';
 import { nameOf, numericId, recordOf, remoteImage } from '../../../state/reads/shape';
@@ -40,6 +41,7 @@ const toAttraction = item => {
     image: place?.image || remoteImage(item?.cover || item?.photo),
     description: place?.description || place?.about || '',
     location: [place?.address, place?.city].filter(Boolean).join(', ') || item?.location || '',
+    logo: place?.logo || null,
     emotions: place?.emotionIds || [],
     // Everyone's emotions together, for the Emotion button.
     emotionCount: (Array.isArray(item?.emotions) ? item.emotions : []).reduce(
@@ -60,7 +62,7 @@ const useSaved = id => {
     : { on: sampleSaved, toggle: () => setSampleSaved(value => !value) };
 };
 
-const AttractionCard = ({ item, onPress, expanded }) => {
+const AttractionCard = ({ item, onPress, expanded, onEmotions }) => {
   const t = useT();
   const saved = useSaved(expanded ? item.id : null);
   // The text shows in full first, to count its lines; past two lines it is
@@ -93,9 +95,16 @@ const AttractionCard = ({ item, onPress, expanded }) => {
         <EmotionMarks ids={Array.isArray(item.emotions) ? item.emotions : undefined} size={22} />
         <View style={styles.actionRight}>
           <ShareButton />
-          <EmotionButton
-            count={item.emotionCount || (typeof item.emotions === 'number' ? item.emotions : undefined)}
-          />
+          <TouchableOpacity
+            testID="attraction-emotions"
+            disabled={!onEmotions}
+            onPress={onEmotions}
+            activeOpacity={0.8}
+          >
+            <EmotionButton
+              count={item.emotionCount || (typeof item.emotions === 'number' ? item.emotions : undefined)}
+            />
+          </TouchableOpacity>
         </View>
       </View>
       <Text style={styles.placeTitle}>{item.title}</Text>
@@ -203,7 +212,12 @@ const useMemories = placeId => {
   return useMemo(
     () =>
       placeId
-        ? (reviews.currentData || []).map(mapReview).filter(memory => memory?.image)
+        ? (reviews.currentData || [])
+            .map(row => {
+              const memory = mapReview(row);
+              return memory && { ...memory, user: personOf(row.user) };
+            })
+            .filter(memory => memory?.image)
         : MEMORIES.map(memory => ({ ...memory, emotionIds: undefined })),
     [placeId, reviews.currentData],
   );
@@ -236,11 +250,31 @@ export const AttractionDetailScreen = () => {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <PageHeader title="Տեսարժան վայրեր" onBack={() => navigation.goBack()} />
         <View style={styles.attractionList}>
-          <AttractionCard item={item} expanded />
+          <AttractionCard
+            item={item}
+            expanded
+            onEmotions={
+              placeId
+                ? () => navigation.navigate(ROUT_NAMES.REACTORS, { entityId: placeId, entityType: 'place' })
+                : undefined
+            }
+          />
         </View>
         <View style={styles.memoryGrid}>
           {memories.map(memory => (
-            <View key={memory.id} style={styles.memoryCard} testID="attraction-memory">
+            <TouchableOpacity
+              key={memory.id}
+              style={styles.memoryCard}
+              testID="attraction-memory"
+              activeOpacity={0.85}
+              disabled={!placeId}
+              onPress={() =>
+                navigation.navigate(ROUT_NAMES.MEMORY_POST, {
+                  memory,
+                  place: { name: item.title, logo: item.logo, location: item.location },
+                })
+              }
+            >
               <Image source={memory.image} style={styles.memoryImage} resizeMode="cover" />
               <View style={styles.memoryMeta}>
                 {memory.avatar ? (
@@ -255,7 +289,7 @@ export const AttractionDetailScreen = () => {
                   </Text>
                 </View>
               </View>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
       </ScrollView>

@@ -7,9 +7,11 @@ import {
 import {
   GoogleAuthProvider,
   getAuth,
+  onAuthStateChanged,
   signInWithCredential,
   signOut,
 } from '@react-native-firebase/auth';
+import { useEffect, useState } from 'react';
 import { subscribeAuthenticated } from '../api/auth/session';
 import { googleClientIds } from './config';
 
@@ -81,3 +83,31 @@ subscribeAuthenticated(value => {
   if (signedIn && !value) signOutOfGoogle();
   signedIn = value;
 });
+
+// Whether the app's session came from Google. Firebase stays signed in for
+// exactly as long as the app does (see above), and only Google sign-in signs
+// in to it, so its user is the answer. Settings uses it: a Google account has
+// no password to change or confirm with.
+const googleUser = user =>
+  Boolean(user?.providerData?.some(entry => entry?.providerId === 'google.com'));
+
+export const isGoogleSession = () => {
+  try {
+    return googleUser(getAuth().currentUser);
+  } catch {
+    return false;
+  }
+};
+
+// The same, kept current (Firebase restores its user a moment after launch).
+export const useGoogleSession = () => {
+  const [google, setGoogle] = useState(isGoogleSession);
+  useEffect(() => {
+    try {
+      return onAuthStateChanged(getAuth(), user => setGoogle(googleUser(user)));
+    } catch {
+      return undefined;
+    }
+  }, []);
+  return google;
+};

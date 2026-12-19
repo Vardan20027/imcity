@@ -324,7 +324,13 @@ const OwnerInfoScreen = ({ navigation }) => {
                 <InfoLine
                   icon={<PinIcon />}
                   text={business.location}
-                  onPress={() => openApp(ROUT_NAMES.MAP, { address: business.location })}
+                  onPress={() =>
+                    openApp(ROUT_NAMES.MAP, {
+                      address: business.location,
+                      latitude: business.latitude,
+                      longitude: business.longitude,
+                    })
+                  }
                 />
                 <InfoLine icon={<PhoneIcon />} text={business.phone} />
                 <InfoLine icon={<WebIcon />} text={business.website} />
@@ -516,7 +522,16 @@ const EditScreen = ({ navigation }) => {
   const [error, setError] = useState(null);
   const patch = next => setDraft(current => ({ ...current, ...next }));
 
-  useEffect(() => listenMapPick(location => setDraft(current => ({ ...current, location }))), []);
+  // placeForm sends `address` and the coordinates; `location` is what this
+  // form shows. Before, only `location` was set, so an edited address never
+  // reached the server.
+  useEffect(
+    () =>
+      listenMapPick(({ address, latitude, longitude }) =>
+        setDraft(current => ({ ...current, location: address, address, latitude, longitude })),
+      ),
+    [],
+  );
 
   const save = async () => {
     const next = {
@@ -668,7 +683,9 @@ const EditScreen = ({ navigation }) => {
           style={styles.map}
           onPress={() =>
             navigation.getParent()?.navigate(ROUT_NAMES.MAP, {
-              address: draft.location || 'Երևան, Աբովյան 22',
+              address: draft.location || '',
+              latitude: draft.latitude,
+              longitude: draft.longitude,
               picker: true,
             })
           }

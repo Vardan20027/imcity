@@ -171,6 +171,8 @@ export const CategoryListScreen = () => {
   const categories = useGetCategoriesQuery(undefined, { skip: Boolean(sampleItems) });
   const { data: subCategories } = useGetSubCategoriesQuery(undefined, { skip: Boolean(sampleItems) });
   const [query, setQuery] = useState('');
+  // The counts are for every city, so they show only then.
+  const allCities = useCity().id == null;
   const source = useMemo(
     () =>
       sampleItems ||
@@ -180,8 +182,9 @@ export const CategoryListScreen = () => {
         categoryId,
         icons,
         samples: icons === 'svc' ? SERVICE_CATEGORIES : SHOPS,
+        allCities,
       }),
-    [sampleItems, categories.data, subCategories, categoryId, icons],
+    [sampleItems, categories.data, subCategories, categoryId, icons, allCities],
   );
   const needle = query.trim().toLowerCase();
   const items = source.filter(item => t(item.title).toLowerCase().includes(needle));

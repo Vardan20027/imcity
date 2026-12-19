@@ -9,8 +9,9 @@ export const listenMapPick = next => {
   };
 };
 
-export const confirmMapPick = address => {
+// `pick`: { address, latitude, longitude } (the coordinates may be missing).
+export const confirmMapPick = pick => {
   if (handler) {
-    handler(address);
+    handler(pick);
   }
 };

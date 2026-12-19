@@ -192,6 +192,18 @@ const AppNavigator = () => (
     <Stack.Screen name={ROUT_NAMES.BUSINESS_INFO} component={InfoNavigator} />
     <Stack.Screen name={ROUT_NAMES.SHARE_EMOTIONS} component={ShareEmotionsScreen} />
     <Stack.Screen name={ROUT_NAMES.MAP} component={MapScreen} />
+    <Stack.Screen
+      name={ROUT_NAMES.REACTORS}
+      getComponent={() => require('../screens/app/reviews').ReactorsScreen}
+    />
+    <Stack.Screen
+      name={ROUT_NAMES.PERSON}
+      getComponent={() => require('../screens/app/profile/friend').default}
+    />
+    <Stack.Screen
+      name={ROUT_NAMES.MEMORY_POST}
+      getComponent={() => require('../screens/app/reviews').MemoryPostScreen}
+    />
   </Stack.Navigator>
 );
 

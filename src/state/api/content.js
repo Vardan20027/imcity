@@ -199,10 +199,15 @@ export const mapReview = row => {
   const images = (Array.isArray(row.images) ? row.images : []).map(image =>
     imageOf(typeof image === 'string' ? image : image?.thumbnail || image?.original || image?.url),
   );
+  const originals = (Array.isArray(row.images) ? row.images : []).map(image =>
+    imageOf(typeof image === 'string' ? image : image?.original || image?.thumbnail || image?.url),
+  );
   return {
     id: row.id,
+    userId: user.id ?? row.user_id ?? null,
     text: row.text || '',
     image: images.find(Boolean) || null,
+    photos: originals.filter(Boolean),
     name: [user.first_name, user.last_name].filter(Boolean).join(' '),
     avatar: imageOf(user.avatar),
     emotionIds: idList(null, row.emotions),

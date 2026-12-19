@@ -147,5 +147,7 @@ export const mapPlace = payload => {
     cover: remoteImage(place.cover || place.image),
     photos: photos.length ? photos : null,
     coins: place.score || place.coins,
+    latitude: place.latitude == null ? undefined : Number(place.latitude),
+    longitude: place.longitude == null ? undefined : Number(place.longitude),
   });
 };

@@ -61,6 +61,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  seeAll: {
+    alignSelf: 'center',
+    marginTop: normalize(16),
+    paddingVertical: normalize(6),
+  },
+  seeAllText: {
+    fontFamily: Fonts.arm.semi_bold,
+    fontSize: normalize(14),
+    color: '#FF8700',
+  },
+  // A custom title (an element): centred like the text one.
+  pageTitleBox: {
+    flex: 1,
+    alignItems: 'center',
+    marginRight: normalize(20),
+  },
   pageTitle: {
     flex: 1,
     textAlign: 'center',
@@ -850,6 +866,11 @@ const styles = StyleSheet.create({
     gap: normalize(12),
     flex: 1,
   },
+  settingStatus: {
+    fontFamily: Fonts.arm.regular,
+    fontSize: normalize(13),
+    color: '#8E8C8C',
+  },
   settingLabel: {
     fontFamily: Fonts.arm.semi_bold,
     fontSize: normalize(14),
@@ -1271,12 +1292,6 @@ const styles = StyleSheet.create({
   },
   buttonSpace: {
     marginTop: normalize(24),
-  },
-  logoBlank: {
-    width: normalize(22),
-    height: normalize(22),
-    borderRadius: normalize(6),
-    backgroundColor: '#E6E6E6',
   },
   imageRow: {
     marginTop: normalize(12),

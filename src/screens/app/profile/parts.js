@@ -24,6 +24,7 @@ import {
   PinIcon,
   SparkleIcon,
 } from './icons';
+import { EmotionMarks as ServiceMarks } from '../services/parts';
 import styles from './styles';
 import { useT } from '../../../locales/useT';
 
@@ -57,9 +58,13 @@ export const PageHeader = ({ title, onBack, right }) => {
       >
         <MIcon name={ICON_NAMES.ARROWS.BACK} width={normalize(20)} height={normalize(20)} />
       </TouchableOpacity>
-      <Text style={styles.pageTitle} numberOfLines={1}>
-        {typeof title === 'string' ? t(title) : title}
-      </Text>
+      {React.isValidElement(title) ? (
+        <View style={styles.pageTitleBox}>{title}</View>
+      ) : (
+        <Text style={styles.pageTitle} numberOfLines={1}>
+          {typeof title === 'string' ? t(title) : title}
+        </Text>
+      )}
       {right || <View style={styles.iconBtn} />}
     </View>
   </View>
@@ -171,7 +176,11 @@ export const MemoryGrid = ({ items, onPress }) => (
           <View style={styles.memoryPhoto} />
         )}
         <View style={styles.memoryMeta}>
-          <EmotionMarks size={12} />
+          {item.emotionIds ? (
+            <ServiceMarks ids={item.emotionIds} size={12} />
+          ) : (
+            <EmotionMarks size={12} />
+          )}
           <View style={styles.cityRow}>
             <PinIcon size={10} color="#979797" />
             <Text style={styles.memoryCity}>{item.city}</Text>
@@ -326,7 +335,9 @@ const barFill = (value, color, top) => [
   { width: `${(Number(value) / top) * 100}%`, backgroundColor: color },
 ];
 
-export const EmotionSheet = ({ visible, onClose, score = '', emotions }) => {
+// `onSeeAll`: adds "Տեսնել բոլորին" under the bars (the place page opens
+// Who reacted with it).
+export const EmotionSheet = ({ visible, onClose, score = '', emotions, onSeeAll }) => {
   const t = useT();
   const bars = (Array.isArray(emotions) ? emotions : []).filter(
     item => item.value != null && item.value !== '',
@@ -352,6 +363,17 @@ export const EmotionSheet = ({ visible, onClose, score = '', emotions }) => {
         <Text style={styles.barValue}>{bar.value ?? ''}</Text>
       </View>
     ))}
+    {onSeeAll ? (
+      <TouchableOpacity
+        testID="emotions-see-all"
+        style={styles.seeAll}
+        onPress={onSeeAll}
+        activeOpacity={0.7}
+        hitSlop={8}
+      >
+        <Text style={styles.seeAllText}>{t('Տեսնել բոլորին')}</Text>
+      </TouchableOpacity>
+    ) : null}
   </BottomSheet>
   );
 };
@@ -370,15 +392,26 @@ export const PrimaryButton = ({ label, onPress, disabled, style }) => {
   );
 };
 
-export const SettingRow = ({ icon, label, onPress, danger, labelStyle }) => {
+// With `status`, the row only states something (no chevron, no tap).
+export const SettingRow = ({ icon, label, onPress, danger, labelStyle, status }) => {
   const t = useT();
+  const informative = status != null;
   return (
-  <TouchableOpacity style={styles.settingRow} onPress={onPress} activeOpacity={0.7}>
+  <TouchableOpacity
+    style={styles.settingRow}
+    onPress={informative ? undefined : onPress}
+    disabled={informative}
+    activeOpacity={0.7}
+  >
     <View style={styles.settingLeft}>
       {icon}
       <Text style={[styles.settingLabel, danger && styles.danger, labelStyle]}>{t(label)}</Text>
     </View>
-    {danger ? null : <ChevronRight />}
+    {informative ? (
+      <Text style={styles.settingStatus}>{t(status)}</Text>
+    ) : danger ? null : (
+      <ChevronRight />
+    )}
   </TouchableOpacity>
   );
 };

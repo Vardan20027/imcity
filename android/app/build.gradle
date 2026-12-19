@@ -85,6 +85,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        // Google Maps (react-native-maps). Empty until a key is set; the map is then blank on Android.
+        manifestPlaceholders = [mapsApiKey: project.findProperty("MAPS_API_KEY") ?: ""]
     }
     signingConfigs {
         debug {

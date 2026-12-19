@@ -14,6 +14,7 @@ import { AttractionsScreen, AttractionDetailScreen } from './attractions';
 import { CategoryListScreen, PlaceGridScreen } from './lists';
 import { useGetCategoriesQuery } from '../../../state/api';
 import { USE_MOCKS } from '../../../state/api/mocks';
+import { tileCount } from './subCategories';
 import { nameOf } from '../../../state/reads/shape';
 import { toPhrase } from '../../../locales/catalog';
 import { useT } from '../../../locales/useT';
@@ -56,16 +57,15 @@ const BY_SLUG = {
 // the tiles show none, unless the dev mocks are on.
 const MOCK_COUNT = '112';
 const MOCK_FEATURED_COUNT = '148';
-const countLabel = (count, mock) => {
-  if (USE_MOCKS && !count) return mock;
-  return count == null ? '' : String(count);
-};
+const countLabel = (count, mock, allCities) =>
+  tileCount(count, { allCities, mock, useMocks: USE_MOCKS });
 
 const ServicesHome = ({ navigation }) => {
   const t = useT();
   // One city for Home and Services (state/city.js); it filters the lists.
-  // The category counts are for every city: /categories has no city filter.
+  // The category counts are for every city, so they show only then.
   const city = useCity();
+  const allCities = city.id == null;
   const cityOptions = useCityOptions();
   const [cityOpen, setCityOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -85,13 +85,13 @@ const ServicesHome = ({ navigation }) => {
             icon: known?.icon || fallback.icon,
             screen: known?.screen || 'grid',
             chevron: known?.chevron,
-            count: countLabel(item?.placesCount, MOCK_COUNT),
+            count: countLabel(item?.placesCount, MOCK_COUNT, allCities),
           };
         })
         .filter(item => item.title)
-    : CATEGORIES.map(item => ({ ...item, count: countLabel(null, MOCK_COUNT) }));
+    : CATEGORIES.map(item => ({ ...item, count: countLabel(null, MOCK_COUNT, allCities) }));
   const attractions = (remoteCategories || []).find(item => item?.slug === 'attractions');
-  const featuredCount = countLabel(attractions?.placesCount, MOCK_FEATURED_COUNT);
+  const featuredCount = countLabel(attractions?.placesCount, MOCK_FEATURED_COUNT, allCities);
 
   const onNotifications = useCallback(() => {
     navigation.navigate(ROUT_NAMES.NOTIFICATIONS);

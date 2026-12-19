@@ -135,6 +135,17 @@ describe('2. Shops and Services sub-categories', () => {
       { id: 6, subCategoryId: 6, title: 'Խանութ', icon: 'shop_generic', count: '0' },
     ]);
     expect(subCategoryRows({ categories, subCategories, categoryId: 10 })).toEqual([]);
+    // With a city picked the counts (for every city) aren't shown.
+    const inCity = subCategoryRows({ categories, subCategories, categoryId: 9, allCities: false });
+    expect(inCity.map(row => row.count)).toEqual(['', '']);
+  });
+  test('category tile counts: none with a city picked', () => {
+    const { tileCount } = require('../src/screens/app/services/subCategories');
+    expect(tileCount(12)).toBe('12');
+    expect(tileCount(12, { allCities: false })).toBe('');
+    expect(tileCount(undefined)).toBe('');
+    expect(tileCount(0, { mock: '112', useMocks: true })).toBe('112');
+    expect(tileCount(0, { mock: '112', useMocks: true, allCities: false })).toBe('');
   });
 });
 

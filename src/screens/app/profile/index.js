@@ -1,22 +1,37 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { COLORS } from '../../../assets/rootStyles';
-import { useGetCurrentUserQuery } from '../../../state/api';
+import {
+  useGetContactsQuery,
+  useGetCurrentUserQuery,
+  useGetMyReviewsQuery,
+} from '../../../state/api';
+import { myMemories } from './memories';
 import { useProfile } from './data';
 import ProfileBody from './profileBody';
 import { P } from './routes';
 
 const Stack = createNativeStackNavigator();
 
-const ProfileHome = ({ navigation }) => {
+export const ProfileHome = ({ navigation }) => {
   const user = useProfile();
 
   // Refetched when the tab mounts; SessionSync copies the reply into the profile store.
   useGetCurrentUserQuery(undefined, { refetchOnMountOrArgChange: true });
+  // Reads only: the people bubble counts accepted contacts (the same cache
+  // as the Contacts screen), and the memories are the user's own reviews
+  // that have a photo. A count from current-user, if it ever sends one, wins.
+  const contacts = useGetContactsQuery();
+  const reviews = useGetMyReviewsQuery(undefined, { refetchOnMountOrArgChange: true });
+  const shown = {
+    ...user,
+    contacts: user.contacts || contacts.currentData?.length || 0,
+    memories: user.memories?.length ? user.memories : myMemories(reviews.currentData),
+  };
 
   return (
     <ProfileBody
-      user={user}
+      user={shown}
       isOwn
       navigation={navigation}
       onMenu={() => navigation.navigate(P.EVENTS)}

@@ -93,7 +93,13 @@ export const PlaceInfo = ({ place, hours }) => {
             key={row.key}
             style={styles.infoRow}
             disabled={row.key !== 'location'}
-            onPress={() => navigation.navigate(ROUT_NAMES.MAP, { address: row.text })}
+            onPress={() =>
+              navigation.navigate(ROUT_NAMES.MAP, {
+                address: row.text,
+                latitude: place.latitude,
+                longitude: place.longitude,
+              })
+            }
           >
             {row.icon}
             <Text style={styles.infoRowText}>{t(row.text)}</Text>

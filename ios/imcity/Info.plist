@@ -34,7 +34,7 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>Գտնվելու վայրը օգտագործվում է հաստատելու համար, որ դուք այդ վայրում եք, երբ կիսվում եք էմոցիաներով</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Լուսանկարը օգտագործվում է պրոֆիլի նկարի համար</string>
 	<key>NSPhotoLibraryUsageDescription</key>

@@ -39,12 +39,10 @@ jest.mock('../src/state/api', () => ({
 const texts = renderer =>
   renderer.root.findAllByType(Text).map(node => [].concat(node.props.children).join(''));
 
-const render = async () => {
+const render = async (navigation = { navigate: jest.fn(), goBack: jest.fn() }) => {
   let renderer;
   await ReactTestRenderer.act(async () => {
-    renderer = ReactTestRenderer.create(
-      <EventDetailsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />,
-    );
+    renderer = ReactTestRenderer.create(<EventDetailsScreen navigation={navigation} />);
   });
   return renderer;
 };
@@ -117,4 +115,30 @@ test('someone going to an ended event can still leave it', async () => {
   const renderer = await render();
   expect(texts(renderer)).toContain('Միանում եմ');
   expect(joinChip(renderer).props.disabled).toBe(false);
+});
+
+test('the location opens the map at the event, with its coordinates', async () => {
+  api.useGetEventQuery.mockReturnValue({
+    isSuccess: true,
+    currentData: { ...event('2099-01-01T18:00:00Z', '2099-01-01T20:00:00Z'), latitude: '40.8128', longitude: '44.4883' },
+  });
+  const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+  const renderer = await render(navigation);
+  const row = renderer.root.findAllByProps({ testID: 'event-row-location' })[0];
+  await ReactTestRenderer.act(async () => row.props.onPress());
+  const [route, params] = navigation.navigate.mock.calls[0];
+  expect(route).toBe('MapScreen');
+  expect(params).toEqual({ address: 'Near Hotel Armenia, Վանաձոր', latitude: 40.8128, longitude: 44.4883 });
+});
+
+test('the emotions open "Who reacted" for the event', async () => {
+  api.useGetEventQuery.mockReturnValue({
+    isSuccess: true,
+    currentData: event('2099-01-01T18:00:00Z', '2099-01-01T20:00:00Z'),
+  });
+  const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+  const renderer = await render(navigation);
+  const marks = renderer.root.findAllByProps({ testID: 'event-emotions' })[0];
+  await ReactTestRenderer.act(async () => marks.props.onPress());
+  expect(navigation.navigate).toHaveBeenCalledWith('ReactorsScreen', { entityId: 7, entityType: 'event' });
 });

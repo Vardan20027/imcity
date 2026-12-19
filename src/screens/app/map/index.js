@@ -1,49 +1,117 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import MapView, { Marker } from 'react-native-maps';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Linking,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { mapsUrl } from './mapsUrl';
+import { mapTarget } from './region';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PageHeader } from '../profile/parts';
-import { PinIcon } from '../business/icons';
+import { useProfile } from '../profile/data';
 import { confirmMapPick } from '../business/mapPick';
 import { normalize } from '../../../assets/deviceInfo/normalize';
 import { COLORS, Fonts } from '../../../assets/rootStyles';
 import { useT } from '../../../locales/useT';
 
-const DEFAULT_ADDRESS = 'Երևան, Աբովյան 22';
+export const openInMaps = (address, point) => {
+  if (!address && !point) return;
+  Linking.openURL(mapsUrl(address, undefined, point)).catch(() =>
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`).catch(() => {}),
+  );
+};
 
+// A real map (react-native-maps: Apple Maps on iOS, Google Maps on Android).
+// A marker shows only at coordinates the server gave; an address alone
+// centres on its city (there is no geocoding). From the centre tab it shows
+// the profile's city. Picking (the business form): tap the map to drop the
+// pin and type the address, so both are real. → opens the phone's maps app.
 const MapScreen = ({ navigation, route }) => {
   const t = useT();
-  const address = route.params?.address || DEFAULT_ADDRESS;
-  const picker = !!route.params?.picker;
+  const profile = useProfile();
+  const params = route.params || {};
+  const picker = !!params.picker;
+  const given = params.address || '';
+  const target = useMemo(
+    () => mapTarget({ latitude: params.latitude, longitude: params.longitude, address: given, city: profile.city }),
+    [params.latitude, params.longitude, given, profile.city],
+  );
+  const [typed, setTyped] = useState(given);
+  const [pin, setPin] = useState(target.marker);
+  const marker = picker ? pin : target.marker;
+  const address = picker ? typed.trim() : given || profile.city || '';
+  const sub = picker || given ? 'Հասցե' : profile.city ? 'Քաղաք' : '';
 
-  const confirm = () => {
+  const go = () => {
+    if (!address) return;
     if (picker) {
-      confirmMapPick(address || DEFAULT_ADDRESS);
+      confirmMapPick({ address, latitude: pin?.latitude, longitude: pin?.longitude });
       navigation.goBack();
+    } else if (marker) {
+      openInMaps(address, marker);
+    } else {
+      openInMaps(address);
     }
   };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <PageHeader title="Քարտեզ" onBack={() => navigation.goBack()} />
-      <View style={styles.map}>
-        <View style={styles.park} />
-        <View style={styles.roadH} />
-        <View style={styles.roadV} />
-        <View style={styles.blockA} />
-        <View style={styles.blockB} />
-        <View style={styles.pin}>
-          <PinIcon />
+      <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.map}>
+          <MapView
+            testID="map-view"
+            style={StyleSheet.absoluteFill}
+            initialRegion={target.region}
+            onPress={picker ? event => setPin(event.nativeEvent.coordinate) : undefined}
+          >
+            {marker ? (
+              <Marker
+                testID="map-marker"
+                coordinate={marker}
+                draggable={picker}
+                onDragEnd={picker ? event => setPin(event.nativeEvent.coordinate) : undefined}
+                pinColor="#FF8700"
+              />
+            ) : null}
+          </MapView>
+          {picker && !pin ? (
+            <View style={styles.hint} pointerEvents="none">
+              <Text style={styles.hintText}>{t('Հպեք քարտեզին՝ նշելու համար')}</Text>
+            </View>
+          ) : null}
         </View>
-      </View>
-      <View style={styles.bar}>
-        <View style={styles.address}>
-          <Text style={styles.addressText}>{address}</Text>
-          <Text style={styles.addressSub}>{t('Հասցե')}</Text>
+        <View style={styles.bar}>
+          <View style={styles.address}>
+            {picker ? (
+              <TextInput
+                testID="map-address-input"
+                style={styles.addressInput}
+                value={typed}
+                onChangeText={setTyped}
+                placeholder={t('Նշեք հասցեն')}
+                placeholderTextColor="#B5B5B5"
+                returnKeyType="done"
+                onSubmitEditing={go}
+              />
+            ) : address ? (
+              <Text style={styles.addressText}>{t(address)}</Text>
+            ) : null}
+            {sub ? <Text style={styles.addressSub}>{t(sub)}</Text> : null}
+          </View>
+          {address ? (
+            <TouchableOpacity testID="map-go" style={styles.go} onPress={go} activeOpacity={0.8}>
+              <Text style={styles.goText}>→</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
-        <TouchableOpacity style={styles.go} onPress={confirm} activeOpacity={picker ? 0.8 : 1}>
-          <Text style={styles.goText}>→</Text>
-        </TouchableOpacity>
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -53,6 +121,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.white,
   },
+  body: {
+    flex: 1,
+  },
   map: {
     flex: 1,
     marginHorizontal: normalize(16),
@@ -61,59 +132,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#E7F0E4',
   },
-  park: {
+  hint: {
     position: 'absolute',
-    left: '8%',
-    top: '12%',
-    width: '34%',
-    height: '28%',
+    top: normalize(12),
+    alignSelf: 'center',
+    paddingHorizontal: normalize(12),
+    paddingVertical: normalize(6),
     borderRadius: normalize(12),
-    backgroundColor: '#C9E2BF',
+    backgroundColor: 'rgba(255,255,255,0.92)',
   },
-  roadH: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: '46%',
-    height: normalize(18),
-    backgroundColor: '#F4F1EA',
-  },
-  roadV: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '58%',
-    width: normalize(18),
-    backgroundColor: '#F4F1EA',
-  },
-  blockA: {
-    position: 'absolute',
-    right: '8%',
-    top: '18%',
-    width: '22%',
-    height: '16%',
-    borderRadius: normalize(8),
-    backgroundColor: '#D5DDE8',
-  },
-  blockB: {
-    position: 'absolute',
-    left: '14%',
-    bottom: '16%',
-    width: '28%',
-    height: '18%',
-    borderRadius: normalize(8),
-    backgroundColor: '#F7E7D2',
-  },
-  pin: {
-    position: 'absolute',
-    left: '52%',
-    top: '40%',
-    width: normalize(36),
-    height: normalize(36),
-    borderRadius: normalize(18),
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
+  hintText: {
+    fontFamily: Fonts.arm.regular,
+    fontSize: normalize(12),
+    color: COLORS.black[50],
   },
   bar: {
     marginHorizontal: normalize(16),
@@ -131,6 +162,14 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.arm.semi_bold,
     fontSize: normalize(14),
     color: COLORS.black[50],
+  },
+  addressInput: {
+    paddingVertical: normalize(4),
+    fontFamily: Fonts.arm.semi_bold,
+    fontSize: normalize(14),
+    color: COLORS.black[50],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#C8C8C8',
   },
   addressSub: {
     marginTop: normalize(2),
