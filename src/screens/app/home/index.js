@@ -18,8 +18,8 @@ import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { EMOTIONS } from '../../../constants/emotions/data';
 import { ROUT_NAMES } from '../../../constants/rout';
 import {
+  emotionParam,
   searchParam,
-  useGetCitiesQuery,
   useGetEmotionCountsQuery,
   useGetEventsInfiniteQuery,
   useGetPlacesInfiniteQuery,
@@ -27,11 +27,9 @@ import {
 import { USE_MOCKS } from '../../../state/api/mocks';
 import { useDebounced, usePagedList } from '../../../state/api/paging';
 import { composeFeed, filterFeed, nextList } from '../../../state/api/feed';
-import { nameOf } from '../../../state/reads/shape';
 import LoadState, { loadProps } from '../../../components/loadState';
 import NotificationBell from '../../../components/notificationBell';
-import { toPhrase } from '../../../locales/catalog';
-import { CITY_NAMES, pickCities } from '../../../constants/cities';
+import { setCity, useCity, useCityOptions } from '../../../state/city';
 import styles from './styles';
 import { useProfile } from '../profile/data';
 import { useLanguage, useT } from '../../../locales/useT';
@@ -40,7 +38,6 @@ import { useFollow, useGoing } from '../../../state/api/useActions';
 import InviteSheet from '../business/inviteSheet';
 import {
   FavoriteIcon,
-  FireIcon,
   HeartFillIcon,
   InviteIcon,
   JoinIcon,
@@ -48,10 +45,9 @@ import {
   LeafIcon,
   LocationIcon,
   MoreIcon,
-  PlayIcon,
   ShareIcon,
-  VolumeIcon,
 } from './icons';
+import { EmotionMarks } from '../services/parts';
 
 const CHIP_ICON_BOX = 16;
 const CHIP_ICON_NATIVE = {
@@ -93,13 +89,6 @@ const LIKE_POS = {
   business: { top: normalize(32), right: normalize(32) },
   memory: { top: normalize(33), right: normalize(40) },
   attraction: { top: normalize(33), right: normalize(35) },
-};
-
-const VOLUME_POS = {
-  event: { left: normalize(18), bottom: normalize(16) },
-  business: { left: normalize(18), bottom: normalize(16) },
-  memory: { left: normalize(16), bottom: normalize(14) },
-  attraction: { left: normalize(16), bottom: normalize(14) },
 };
 
 const REACTIONS_BOX = {
@@ -444,7 +433,6 @@ export function MediaOverlays({ item, showPills }) {
   const follow = useFollow(entity.type, entity.id ?? null);
   const liked = entity.id != null ? follow.on : favorites.some(row => row.id === item.id);
   const onHeart = entity.id != null ? follow.toggle : () => toggleFavorite(item);
-  const [playing, setPlaying] = useState(false);
 
   return (
     <>
@@ -480,25 +468,7 @@ export function MediaOverlays({ item, showPills }) {
         {liked ? <HeartFillIcon /> : <FavoriteIcon />}
       </TouchableOpacity>
 
-      {!playing ? (
-        <TouchableOpacity
-          style={styles.playBtn}
-          activeOpacity={0.8}
-          delayPressIn={0}
-          onPress={() => setPlaying(true)}
-        >
-          <PlayIcon />
-        </TouchableOpacity>
-      ) : null}
-
-      <TouchableOpacity
-        style={[styles.volumeBtn, VOLUME_POS[item.type]]}
-        activeOpacity={0.8}
-        delayPressIn={0}
-      >
-        <VolumeIcon />
-      </TouchableOpacity>
-
+      {/* No play or volume buttons: the server sends photos only, no video. */}
       {item.reactors?.length ? (
         <View style={REACTIONS_BOX[item.type]} pointerEvents="none">
           <Reactions reactors={item.reactors} />
@@ -539,7 +509,7 @@ const CountChip = ({ variant, label, count, onPress, active }) => {
           >
             {t(label)}
           </Text>
-          <View style={styles.countChipDivider} />
+          {count !== '' && count != null ? <View style={styles.countChipDivider} /> : null}
         </View>
         <Text
           style={[
@@ -585,14 +555,16 @@ export const ActionsRow = ({ item }) => {
   const share = () => sharePost(item);
   // As in Figma, the invite icon opens the friend picker. Sample cards have
   // no server event to invite to, so they keep the share sheet.
-  const canInvite = isEvent && item.apiId != null;
+  const canInvite = isEvent && item.apiId != null && !item.ended;
+  // An ended event can't be joined; someone already going can still leave.
+  const closed = isEvent && item.ended && !going.on;
   return (
     <View style={styles.actionsRow}>
-      <View style={styles.emotionIcons}>
-        <LeafIcon />
-        <FireIcon />
-        <HeartFillIcon />
-      </View>
+      <EmotionMarks
+        ids={item.apiId != null ? item.emotions || [] : undefined}
+        size={24}
+        style={styles.emotionIcons}
+      />
       <View
         style={[styles.actionsRight, !isEvent && styles.actionsRightShare]}
       >
@@ -619,9 +591,9 @@ export const ActionsRow = ({ item }) => {
         )}
         <CountChip
           variant={isEvent ? 'join' : 'emotion'}
-          label={item.actionLabel}
+          label={closed ? 'Ավարտված է' : item.actionLabel}
           count={count}
-          onPress={isEvent && item.apiId != null ? going.toggle : undefined}
+          onPress={isEvent && item.apiId != null && !closed ? going.toggle : undefined}
           active={going.on}
         />
       </View>
@@ -649,6 +621,7 @@ const PostCard = memo(({ item }) => {
         navigation.navigate(ROUT_NAMES.BUSINESS, {
           id: item.apiId,
           name: item.author,
+          categorySlug: item.categorySlug,
           initialTab: 'gallery',
         });
       }
@@ -685,11 +658,23 @@ const PostCard = memo(({ item }) => {
             {item.logo ? (
               <Image source={item.logo} style={styles.authorAvatar} />
             ) : (
-              <View style={styles.authorAvatar} />
+              // List replies carry no logo: the name's first letter instead.
+              <View style={[styles.authorAvatar, styles.authorAvatarEmpty]}>
+                <Text style={styles.authorInitial}>
+                  {String(item.author || '').trim().charAt(0).toUpperCase()}
+                </Text>
+              </View>
             )}
           </TouchableOpacity>
         )}
-        <Text style={styles.authorName}>{t(item.author)}</Text>
+        {item.type === 'attraction' ? (
+          <Text style={styles.authorName}>{t(item.author)}</Text>
+        ) : (
+          // The name opens the event or place too, not only the avatar.
+          <TouchableOpacity activeOpacity={0.8} delayPressIn={0} onPress={openPoster} style={styles.authorNameTap}>
+            <Text style={styles.authorName}>{t(item.author)}</Text>
+          </TouchableOpacity>
+        )}
       </View>
       <TouchableOpacity
         activeOpacity={0.8}
@@ -725,6 +710,7 @@ const PostCard = memo(({ item }) => {
         </View>
       ) : null}
 
+      {item.description || item.details ? (
       <View>
         <Text
           numberOfLines={open ? undefined : 2}
@@ -739,10 +725,11 @@ const PostCard = memo(({ item }) => {
         </Text>
         {item.details ? (
           <TouchableOpacity onPress={() => setOpen(value => !value)}>
-            <Text style={styles.more}>{open ? t('փակել') : t('more')}</Text>
+            <Text style={styles.more}>{open ? t('փակել') : t('ավելին')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
+      ) : null}
 
       {item.location ? (
         <TouchableOpacity onPress={() => navigation.navigate(ROUT_NAMES.MAP, { address: item.location })}>
@@ -759,6 +746,9 @@ const PostCard = memo(({ item }) => {
           </View>
           {item.price ? <Text style={styles.price}>{item.price}</Text> : null}
         </TouchableOpacity>
+      ) : item.price ? (
+        // The event list sends a price but no address.
+        <Text style={styles.price}>{item.price}</Text>
       ) : null}
     </View>
   </View>
@@ -772,10 +762,9 @@ const renderPost = ({ item }) => <PostCard item={item} />;
 const HomeScreen = ({ navigation }) => {
   const t = useT();
   const user = useProfile();
-  // The profile's city until the user picks one here. Derived, not copied
-  // into state, so it follows the profile once that loads.
-  const [pickedCity, setCity] = useState(null);
-  const city = pickedCity || toPhrase(user.city) || 'Երևան';
+  // One city for Home and Services (state/city.js); it filters both lists.
+  const city = useCity();
+  const cityOptions = useCityOptions();
   const [cityOpen, setCityOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState(
@@ -785,16 +774,14 @@ const HomeScreen = ({ navigation }) => {
     if (!user.emotions?.length) return;
     setSelectedIds(current => (current.size ? current : new Set(user.emotions.map(item => item.id))));
   }, [user.emotions]);
-  const { data: remoteCities } = useGetCitiesQuery();
-  const cityNames = pickCities(remoteCities?.length ? remoteCities.map(nameOf) : CITY_NAMES).map(toPhrase);
   const lang = useLanguage();
   // The feed is the server's events, then its places (there is no feed
-  // endpoint). A search goes to the server for places only: /events rejects
-  // `search`. The city switcher can't filter (`city_id` is rejected), and
-  // the emotion chips filter only what has loaded (see state/api/feed.js).
+  // endpoint). The search, the city and the emotion chips go to the server
+  // for both lists.
   const search = searchParam(useDebounced(query));
-  const events = usePagedList(useGetEventsInfiniteQuery, {}, { skip: USE_MOCKS || Boolean(search) });
-  const places = usePagedList(useGetPlacesInfiniteQuery, { search }, { skip: USE_MOCKS });
+  const filters = { search, city_id: city.id, emotion_ids: emotionParam(selectedIds) };
+  const events = usePagedList(useGetEventsInfiniteQuery, filters, { skip: USE_MOCKS });
+  const places = usePagedList(useGetPlacesInfiniteQuery, filters, { skip: USE_MOCKS });
   const loadMore = () =>
     nextList({ search, events }) === 'events' ? events.loadMore() : places.loadMore();
   const remoteFeed = useMemo(
@@ -812,11 +799,11 @@ const HomeScreen = ({ navigation }) => {
   const state = USE_MOCKS
     ? {}
     : {
-        loading: loadProps(places).loading || (!search && loadProps(events).loading),
-        error: loadProps(places).error || (!search && loadProps(events).error),
+        loading: loadProps(places).loading || loadProps(events).loading,
+        error: loadProps(places).error || loadProps(events).error,
         onRetry: () => {
           places.refetch();
-          if (!search) events.refetch();
+          events.refetch();
         },
       };
   // The chips can filter out every loaded card while more pages exist; the
@@ -828,7 +815,10 @@ const HomeScreen = ({ navigation }) => {
     if (filteredOut && morePages && !fetching) loadMore();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredOut, morePages, fetching]);
-  const emptyTitle = search || (USE_MOCKS && needle) || remoteFeed.length ? 'Արդյունք չկա' : 'Առայժմ տվյալներ չկան';
+  const emptyTitle =
+    search || (USE_MOCKS && needle) || city.id != null || selectedIds.size || remoteFeed.length
+      ? 'Արդյունք չկա'
+      : 'Առայժմ տվյալներ չկան';
 
   const toggleEmotion = useCallback(id => {
     setSelectedIds(prev => {
@@ -854,15 +844,15 @@ const HomeScreen = ({ navigation }) => {
     setCityOpen(false);
   }, []);
 
-  const selectCity = useCallback(name => {
-    setCity(name);
+  const selectCity = useCallback(option => {
+    setCity(option);
     setCityOpen(false);
   }, []);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <HomeHeader
-        city={city}
+        city={city.name}
         onToggleCity={onToggleCity}
         onNotifications={onNotifications}
       />
@@ -891,17 +881,17 @@ const HomeScreen = ({ navigation }) => {
             onPress={closeCityMenu}
           />
           <View style={styles.cityMenu}>
-            {cityNames.map(name => (
+            {cityOptions.map(option => (
               <TouchableOpacity
-                key={name}
+                key={option.name}
                 delayPressIn={0}
                 style={[
                   styles.cityOption,
-                  name === city && styles.cityOptionSelected,
+                  option.name === city.name && styles.cityOptionSelected,
                 ]}
-                onPress={() => selectCity(name)}
+                onPress={() => selectCity(option)}
               >
-                <Text style={styles.cityOptionText}>{t(name)}</Text>
+                <Text style={styles.cityOptionText}>{t(option.name)}</Text>
               </TouchableOpacity>
             ))}
           </View>

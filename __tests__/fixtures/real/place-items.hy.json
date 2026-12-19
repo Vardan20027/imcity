@@ -1,0 +1,37 @@
+{
+  "data": [
+    {
+      "image": "https://picsum.photos/seed/seed-place-48-mxt9pyab-lounge-lusine-s139-i0/400/300",
+      "id": 626,
+      "place_section_id": 140,
+      "currency": "AMD",
+      "price": "10200.00",
+      "title": "Հունական աղցան",
+      "description": "Ավանդական բաղադրատոմս ժամանակակից մոտեցմամբ։"
+    },
+    {
+      "image": "https://picsum.photos/seed/seed-place-48-mxt9pyab-lounge-lusine-s139-i1/400/300",
+      "id": 627,
+      "place_section_id": 140,
+      "currency": "AMD",
+      "price": "700.00",
+      "title": "Խորոված ափսե",
+      "description": "Մեր մշտական հյուրերի սիրելին։"
+    },
+    {
+      "image": "https://picsum.photos/seed/seed-place-48-mxt9pyab-lounge-lusine-s139-i2/400/300",
+      "id": 628,
+      "place_section_id": 140,
+      "currency": "AMD",
+      "price": "9000.00",
+      "title": "Ծիրանի լիմոնադ",
+      "description": "Ավանդական բաղադրատոմս ժամանակակից մոտեցմամբ։"
+    }
+  ],
+  "meta": {
+    "total": 9,
+    "page": 1,
+    "limit": 3,
+    "pages_count": 3
+  }
+}

@@ -128,16 +128,17 @@ export const favoriteCard = (row, lang) => {
     description: mapped?.description || mapped?.about || '',
     location: mapped?.address || '',
     image: mapped?.image || mapped?.logo || null,
+    emotions: mapped?.emotionIds || [],
     score: '',
   };
 };
 
-// One /events/goings row → the event: nested, the row itself, or (a bare
-// link row with `event_id`) an event known only by its id, never the link
-// row's own id.
+// One /events/goings row → the event: nested, or the row itself. A real row
+// is flat ({id, createdAt, name, description, slug, event_id, image}), so
+// keep its fields and take the id from `event_id`, never the link row's own.
 export const goingEvent = (row, lang) => {
   if (row?.event && typeof row.event === 'object') return mapEvent(row.event, lang);
-  if (row?.event_id != null) return mapEvent({ id: row.event_id }, lang);
+  if (row?.event_id != null) return mapEvent({ ...row, id: row.event_id }, lang);
   return mapEvent(row, lang);
 };
 

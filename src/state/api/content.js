@@ -1,11 +1,9 @@
 // Mappers for places, events, place sections and items.
 //
-// Unlike mappers.js, none of these has been checked against a real reply: the
-// server has no places or events yet, and the spec gives no response schemas.
-// They read the field names of the create DTOs (CreatePlaceMultipartDto,
-// CreateEventMultipartDto), which are the most likely names in a reply, and
-// fall back to the usual aliases. The test samples they run against are made
-// up (__tests__/fixtures/guessed). Check them against the first real reply.
+// Checked against real replies on 2026-12-19 (the server's seed data):
+// /places and /events lists, /places/{id}/detail, /events/{id},
+// /places/{id}/place-sections and /places/{id}/gallery. Samples of each are
+// in __tests__/fixtures/real. The older aliases stay as fallbacks.
 
 import { nameOf, remoteImage } from '../reads/shape';
 
@@ -59,11 +57,18 @@ const imageOf = value => {
 };
 
 const cityName = record =>
-  record?.city?.name || (typeof record?.city === 'string' ? record.city : '');
+  record?.city_name || record?.city?.name || (typeof record?.city === 'string' ? record.city : '');
 
 const idList = (ids, list) => {
   if (Array.isArray(ids)) return ids.map(Number).filter(Number.isFinite);
-  if (Array.isArray(list)) return list.map(item => Number(item?.id ?? item)).filter(Number.isFinite);
+  // Rows are { emotion_id, count } in list and detail replies; the most
+  // felt come first, so cards can show their top ones.
+  if (Array.isArray(list)) {
+    return [...list]
+      .sort((a, b) => (Number(b?.count) || 0) - (Number(a?.count) || 0))
+      .map(item => Number(item?.emotion_id ?? item?.id ?? item))
+      .filter(Number.isFinite);
+  }
   return [];
 };
 
@@ -80,16 +85,20 @@ export const mapPlace = (payload, lang) => {
     image: imageOf(place.image || place.cover),
     logo: imageOf(place.logo),
     address: place.address || place.location || cityName(place),
+    city: cityName(place),
     phone: place.phone_number || place.phone || '',
     email: place.email || '',
     website:
       place.website ||
-      (place.social_links || []).find(link => /web|site/i.test(link?.platform || ''))?.url ||
+      (place.social_links || []).find(link => /web|site/i.test(link?.type || link?.platform || ''))
+        ?.url ||
       '',
     latitude: toNumber(place.latitude),
     longitude: toNumber(place.longitude),
     cityId: place.city_id ?? place.city?.id ?? null,
     categoryId: place.category_id ?? place.category?.id ?? null,
+    categorySlug: place.category_slug || place.category?.slug || '',
+    subCategorySlug: place.sub_category_slug || place.sub_category?.slug || '',
     subCategoryId: place.sub_category_id ?? place.sub_category?.id ?? null,
     category: place.sub_category?.name || place.category?.name || '',
     emotionIds: idList(place.emotion_ids, place.emotions),
@@ -100,7 +109,14 @@ export const mapPlace = (payload, lang) => {
 export const mapEvent = (payload, lang) => {
   const event = recordOf(payload);
   if (!event || event.id == null) return null;
-  const place = event.place && typeof event.place === 'object' ? mapPlace(event.place, lang) : null;
+  // Event detail names its place in flat fields (place_name, place_image);
+  // the list reply has only place_id.
+  const nested = event.place && typeof event.place === 'object' ? event.place : null;
+  const flat =
+    !nested && event.place_id != null && event.place_name
+      ? { id: event.place_id, name: event.place_name, image: event.place_image }
+      : null;
+  const place = nested || flat ? mapPlace(nested || flat, lang) : null;
   const start = event.start_date || event.starts_at || event.date || null;
   return {
     id: event.id,
@@ -111,6 +127,8 @@ export const mapEvent = (payload, lang) => {
     start,
     end: event.end_date || event.ends_at || null,
     address: event.address || event.location || place?.address || '',
+    city: cityName(event),
+    category: event.category_name || event.category?.name || '',
     phone: event.phone_number || event.phone || place?.phone || '',
     email: event.email || '',
     price: event.price == null || event.price === '' ? null : event.price,
@@ -126,16 +144,22 @@ export const mapEvent = (payload, lang) => {
 };
 
 // /places/{id}/place-sections is a bare array.
+// Titles are in `translations` ({ language, title }); place detail's own
+// copy has one `translation`.
 export const mapSection = (item, lang) => ({
   id: item?.id,
-  name: localized(item, 'name', lang) || nameOf(item),
+  name:
+    localized(item, 'name', lang) ||
+    localized(item, 'title', lang) ||
+    item?.translation?.title ||
+    nameOf(item),
 });
 
-// The key that ties an item to its section isn't documented; the list query
-// filters by `section_id`, so that comes first.
+// Real items name their section in `place_section_id` (since 2026-12-19);
+// the older guesses stay as fallbacks.
 export const mapItem = (item, lang) => ({
   id: item?.id,
-  sectionId: item?.section_id ?? item?.place_section_id ?? item?.section?.id ?? null,
+  sectionId: item?.place_section_id ?? item?.section_id ?? item?.section?.id ?? null,
   name: localized(item, 'name', lang) || nameOf(item),
   description: localized(item, 'description', lang),
   image: imageOf(item?.image || (Array.isArray(item?.images) ? item.images[0] : null)),
@@ -152,6 +176,51 @@ export const groupItems = (sections, items) => {
     .filter(group => group.items.length);
   const rest = items.filter(item => !known.has(item.sectionId));
   return rest.length ? [...groups, { section: null, items: rest }] : groups;
+};
+
+// Today's opening hours from working_times ({ weekday: 'monday',
+// start_time: '10:00:00', end_time: '23:00:00', is_working_day }):
+// '10:00 - 23:00', 'Այսօր փակ է' when today is a day off, '' when the
+// place lists no hours for today.
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+export const todayHours = (workingTimes, now = new Date()) => {
+  const today = (workingTimes || []).find(row => row?.weekday === WEEKDAYS[now.getDay()]);
+  if (!today) return '';
+  if (!today.is_working_day) return 'Այսօր փակ է';
+  const hhmm = value => String(value || '').slice(0, 5);
+  return today.start_time && today.end_time ? `${hhmm(today.start_time)} - ${hhmm(today.end_time)}` : '';
+};
+
+// One /reviews/{id}/place row → a memory card: its first photo, who wrote
+// it and the emotions they picked. Images are { original, thumbnail, id }.
+export const mapReview = row => {
+  if (row?.id == null) return null;
+  const user = row.user && typeof row.user === 'object' ? row.user : {};
+  const images = (Array.isArray(row.images) ? row.images : []).map(image =>
+    imageOf(typeof image === 'string' ? image : image?.thumbnail || image?.original || image?.url),
+  );
+  return {
+    id: row.id,
+    text: row.text || '',
+    image: images.find(Boolean) || null,
+    name: [user.first_name, user.last_name].filter(Boolean).join(' '),
+    avatar: imageOf(user.avatar),
+    emotionIds: idList(null, row.emotions),
+    likes: toNumber(row.likes_count) ?? 0,
+    replies: toNumber(row.replies_count) ?? 0,
+  };
+};
+
+// Today's breaks from the same rows ({ breaks: [{ start, end }] }):
+// '14:00 - 15:00', several joined by ', '; '' on a day off or with none.
+export const todayBreaks = (workingTimes, now = new Date()) => {
+  const today = (workingTimes || []).find(row => row?.weekday === WEEKDAYS[now.getDay()]);
+  if (!today?.is_working_day || !Array.isArray(today.breaks)) return '';
+  const hhmm = value => String(value || '').slice(0, 5);
+  return today.breaks
+    .filter(item => item?.start && item?.end)
+    .map(item => `${hhmm(item.start)} - ${hhmm(item.end)}`)
+    .join(', ');
 };
 
 // ---- Dates and prices, for the cards ----
@@ -206,6 +275,12 @@ export const countdown = (value, lang = 'hy', now = new Date()) => {
   if (days === 0) return words[0];
   if (days === 1) return words[1];
   return words[2];
+};
+
+// Whether an event is over: its end has passed, or (with no end) its start.
+export const hasEnded = (event, now = new Date()) => {
+  const last = parseDate(event?.end) || parseDate(event?.start);
+  return Boolean(last) && last.getTime() < now.getTime();
 };
 
 // The server sends price as a number with no currency. Shown in drams.

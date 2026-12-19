@@ -2,15 +2,8 @@ import React, { useMemo } from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { normalize } from '../../../assets/deviceInfo/normalize';
-import {
-  FavoriteIcon,
-  FireIcon,
-  HeartFillIcon,
-  JoinIcon,
-  LeafIcon,
-  LocationIcon,
-  PeopleIcon,
-} from '../home/icons';
+import { FavoriteIcon, HeartFillIcon, JoinIcon, LocationIcon, PeopleIcon } from '../home/icons';
+import { EmotionMarks } from '../services/parts';
 import { ROUT_NAMES } from '../../../constants/rout';
 import { useGetMyGoingsQuery } from '../../../state/api';
 import { goingEvent } from '../../../state/api/actions';
@@ -61,11 +54,7 @@ const EventCard = ({ item, onOpen }) => {
       </View>
       <View style={styles.eventBody}>
         <View style={styles.eventActions}>
-          <View style={styles.emotionRow}>
-            <LeafIcon width={normalize(20)} height={normalize(20)} />
-            <FireIcon width={normalize(20)} height={normalize(20)} />
-            <HeartFillIcon width={normalize(20)} height={normalize(18)} />
-          </View>
+          <EmotionMarks ids={item.emotions || []} size={20} style={styles.emotionRow} />
           <View style={styles.eventRight}>
             <PeopleIcon />
             {/* Tapping leaves the event; it stays listed until the list refetches. */}

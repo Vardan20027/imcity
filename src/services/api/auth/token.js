@@ -44,7 +44,6 @@ const storeAuthToken = async token => {
 const getAuthToken = async () => {
   try {
     const token = await AsyncStorage.getItem('accessToken');
-    console.log("TOKEN");
     return token;
   } catch (error) {
     console.log('Error getting api token:', error);

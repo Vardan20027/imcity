@@ -111,6 +111,7 @@ const formatDate = date => {
 };
 
 export const SettingsScreen = ({ navigation }) => {
+  const t = useT();
   const user = useProfile();
   // An owner is someone with a place on the server (user.placeId, which
   // survives a restart) or one just created on this device.
@@ -149,7 +150,7 @@ export const SettingsScreen = ({ navigation }) => {
       >
         <View style={styles.businessLeft}>
           <StoreIcon />
-          <Text style={styles.businessLabel}>Ստեղծել բիզնես էջ</Text>
+          <Text style={styles.businessLabel}>{t('Ստեղծել բիզնես էջ')}</Text>
         </View>
         <ChevronRight />
       </TouchableOpacity>
@@ -659,6 +660,7 @@ const Rule = ({ ok, label }) => {
 };
 
 export const ChangePasswordScreen = ({ navigation }) => {
+  const t = useT();
   const { handleChangePassword } = useContainer();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -697,7 +699,7 @@ export const ChangePasswordScreen = ({ navigation }) => {
         <Field label="Ընթացիկ գաղտնաբառ" value={current} onChangeText={setCurrent} secure={!show} right={eye} />
         <Field label="Նոր գաղտնաբառ" value={next} onChangeText={setNext} secure={!show} right={eye} />
         <Field label="Կրկնել գաղտնաբառը" value={repeat} onChangeText={setRepeat} secure={!show} right={eye} />
-        <Text style={styles.rulesTitle}>Պահանջներ գաղտնաբառի համար</Text>
+        <Text style={styles.rulesTitle}>{t('Պահանջներ գաղտնաբառի համար')}</Text>
         <Rule ok={lengthOk} label="Առնվազն 8 նիշ" />
         <Rule ok={caseOk} label="Պետք է լինի և փոքրատառ և մեծատառ" />
         <Rule ok={symbolOk} label="Պետք է լինի թիվ կամ հստակ նշան" />
@@ -814,7 +816,7 @@ export const LinkedAccountsScreen = ({ navigation }) => {
         />
         <SettingRow
           icon={<PhoneIcon />}
-          label={user.phone}
+          label={user.phone || 'Հեռախոսահամար'}
           onPress={() => navigation.navigate(P.PHONE)}
         />
         <SettingRow
@@ -889,6 +891,7 @@ export const ChangePhoneScreen = ({ navigation }) => {
 };
 
 export const PhoneCodeScreen = ({ navigation, route }) => {
+  const t = useT();
   const [digits, setDigits] = useState(['', '', '', '']);
   const [done, setDone] = useState(false);
   const refs = useRef([]);
@@ -916,7 +919,7 @@ export const PhoneCodeScreen = ({ navigation, route }) => {
       <PageHeader title="Փոխել հեռախոսահամարը" onBack={() => navigation.goBack()} />
       <View style={styles.headerLine} />
       <View style={styles.form}>
-        <Text style={styles.bodyText}>Մուտքագրեք հաստատման կոդը</Text>
+        <Text style={styles.bodyText}>{t('Մուտքագրեք հաստատման կոդը')}</Text>
         <View style={[styles.otpRow, styles.blockTopLg]}>
           {digits.map((digit, index) => (
             <TextInput

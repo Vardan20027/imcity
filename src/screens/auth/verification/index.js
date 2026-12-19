@@ -57,12 +57,6 @@ const VerificationScreen = ({ navigation, route }) => {
   const inputRef = useRef(null);
 
   useEffect(() => {
-    if (token) {
-      console.log('Received token:', token);
-    }
-  }, [token]);
-
-  useEffect(() => {
     if (countdown === 0) return;
     const timer = setTimeout(() => setCountdown(c => c - 1), 1000);
     return () => clearTimeout(timer);

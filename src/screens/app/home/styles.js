@@ -155,6 +155,16 @@ const styles = StyleSheet.create({
       height: normalize(32),
       borderRadius: normalize(16),
     },
+    authorAvatarEmpty: {
+      backgroundColor: '#F2F2F2',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    authorInitial: {
+      fontFamily: Fonts.arm.medium,
+      fontSize: normalize(14),
+      color: '#5F5F5F',
+    },
     landmarkBadge: {
       width: normalize(32),
       height: normalize(32),
@@ -162,6 +172,9 @@ const styles = StyleSheet.create({
       backgroundColor: 'rgba(255,135,0,0.15)',
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    authorNameTap: {
+      flexShrink: 1,
     },
     authorName: {
       fontFamily: Fonts.arm.medium,
@@ -218,18 +231,6 @@ const styles = StyleSheet.create({
       height: normalize(24),
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    playBtn: {
-      position: 'absolute',
-      top: '50%',
-      left: '50%',
-      width: normalize(40),
-      height: normalize(40),
-      marginTop: -normalize(20),
-      marginLeft: -normalize(20),
-    },
-    volumeBtn: {
-      position: 'absolute',
     },
     reactions: {
       width: '100%',

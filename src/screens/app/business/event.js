@@ -16,23 +16,19 @@ import {
   formatDay,
   formatPrice,
   formatTime,
+  hasEnded,
   isMissing,
   mapEvent,
 } from '../../../state/api/content';
-import { mapGalleryPhoto, numericId } from '../../../state/reads/shape';
+import { imageSource, mapGalleryPhoto, numericId } from '../../../state/reads/shape';
+import PhotoViewer from '../../../components/photoViewer';
+import { EmotionMarks } from '../services/parts';
 import LoadState, { loadProps } from '../../../components/loadState';
 import { useGoing } from '../../../state/api/useActions';
-import {
-  FireIcon,
-  HeartFillIcon,
-  InviteIcon,
-  JoinIcon,
-  LeafIcon,
-  MoreIcon,
-} from '../home/icons';
+import { InviteIcon, JoinIcon, MoreIcon } from '../home/icons';
 import { MediaOverlays } from '../home';
 import homeStyles from '../home/styles';
-import { PhoneIcon, PinIcon, WebIcon } from './icons';
+import { ClockIcon, PhoneIcon, PinIcon, WebIcon } from './icons';
 import styles from './styles';
 import InviteSheet from './inviteSheet';
 import { ROUT_NAMES } from '../../../constants/rout';
@@ -51,8 +47,10 @@ const useEventPost = eventId => {
   const post = useMemo(() => {
     const event = mapEvent(detail.currentData, lang);
     if (!event) return null;
-    const firstPhoto = (gallery || []).map(mapGalleryPhoto).find(Boolean);
+    const photos = (gallery || []).map(mapGalleryPhoto).filter(Boolean);
     const count = event.goingCount ?? going;
+    // The end: its time alone when it falls on the start's day.
+    const sameDay = event.end && formatDay(event.end, lang) === formatDay(event.start, lang);
     return {
       id: `event-${event.id}`,
       apiId: event.id,
@@ -60,13 +58,22 @@ const useEventPost = eventId => {
       placeName: event.place?.name || '',
       type: 'event',
       author: event.name,
-      logo: event.place?.logo || null,
-      media: event.image || firstPhoto || null,
+      logo: event.place?.logo || event.place?.image || null,
+      media: event.image || (photos[0] ? imageSource(photos[0]) : null),
+      photos,
       date: formatDay(event.start, lang),
       time: formatTime(event.start),
+      endsOn: !event.end
+        ? ''
+        : sameDay
+          ? formatTime(event.end)
+          : `${formatDay(event.end, lang)}, ${formatTime(event.end)}`,
       countdown: countdown(event.start, lang),
+      ended: hasEnded(event),
+      emotions: event.emotionIds,
+      category: event.category,
       details: event.description || event.about,
-      location: event.address,
+      location: [event.address, event.city].filter(Boolean).join(', '),
       phone: event.phone,
       website: event.place?.website,
       price: formatPrice(event.price),
@@ -74,7 +81,9 @@ const useEventPost = eventId => {
       reactors: [],
     };
   }, [detail.currentData, gallery, going, lang]);
-  return { post, detail, missing: detail.isSuccess && isMissing(detail.currentData) };
+  const missing =
+    (detail.isSuccess && isMissing(detail.currentData)) || detail.error?.status === 404;
+  return { post, detail, missing };
 };
 
 // Opened with { id } for a server event, or with { post } (a whole sample
@@ -98,6 +107,8 @@ const EventDetailsScreen = ({ navigation }) => {
         </View>
         <LoadState
           {...loadProps(remote.detail)}
+          // A 404 is an answer ("not found"), not a failure to retry.
+          error={loadProps(remote.detail).error && !remote.missing}
           emptyTitle={remote.missing ? 'Չի գտնվել' : undefined}
           style={styles.tabState}
         />
@@ -110,9 +121,16 @@ const EventDetailsScreen = ({ navigation }) => {
 const EventView = ({ navigation, post, sample }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // The text shows in full first, to count its lines; past six it is cut,
+  // with "more" to open it.
+  const [lines, setLines] = useState(0);
+  const cut = lines > 6;
   const [inviting, setInviting] = useState(false);
+  const [photo, setPhoto] = useState(null);
   const reactors = post.reactors || [];
   const going = useGoing(sample ? null : post.apiId ?? null);
+  // An ended event can't be joined; someone already going can still leave.
+  const closed = !sample && post.ended && !going.on;
   const description = sample
     ? post.details ||
       'Scorpions-ը գալիս է Երևան: Լեգենդար Scorpions ռոք խումբը պատրաստվում է ներկայացնել իր հայտնի հիթերը կենդանի կատարմամբ:'
@@ -126,6 +144,8 @@ const EventView = ({ navigation, post, sample }) => {
   };
 
   const rows = [
+    post.category ? { key: 'category', icon: null, text: t(post.category) } : null,
+    post.endsOn ? { key: 'end', icon: <ClockIcon />, text: `${t('Ավարտ')} · ${post.endsOn}` } : null,
     post.location ? { key: 'location', icon: <PinIcon />, text: t(post.location), bold: true } : null,
     post.phone ? { key: 'phone', icon: <PhoneIcon />, text: post.phone } : null,
     post.website ? { key: 'website', icon: <WebIcon />, text: post.website, bold: true } : null,
@@ -167,17 +187,17 @@ const EventView = ({ navigation, post, sample }) => {
           <MediaOverlays item={{ ...post, type: 'event', reactors }} showPills={Boolean(post.date)} />
         </View>
         <View style={styles.eventActions}>
-          <View style={styles.eventEmotions}>
-            <LeafIcon />
-            <FireIcon />
-            <HeartFillIcon />
-          </View>
+          <EmotionMarks
+            ids={sample ? undefined : post.emotions || []}
+            size={24}
+            style={styles.eventEmotions}
+          />
           <View style={styles.eventActionsRight}>
             <TouchableOpacity
               activeOpacity={0.7}
               delayPressIn={0}
               hitSlop={HIT_SLOP}
-              onPress={sample || post.apiId == null ? share : () => setInviting(true)}
+              onPress={sample || post.apiId == null || post.ended ? share : () => setInviting(true)}
               accessibilityRole="button"
               accessibilityLabel={t('Հրավիրել ընկերներին')}
             >
@@ -186,13 +206,15 @@ const EventView = ({ navigation, post, sample }) => {
             <TouchableOpacity
               style={[styles.countChip, going.on && styles.countChipActive]}
               activeOpacity={0.8}
-              disabled={sample}
+              disabled={sample || closed}
               onPress={going.toggle}
               accessibilityRole="button"
-              accessibilityState={{ selected: going.on, disabled: sample }}
+              accessibilityState={{ selected: going.on, disabled: sample || closed }}
             >
               <JoinIcon dark />
-              <Text style={styles.countLabel}>{t(post.actionLabel || 'Միանում եմ')}</Text>
+              <Text style={styles.countLabel}>
+                {t(closed ? 'Ավարտված է' : post.actionLabel || 'Միանում եմ')}
+              </Text>
               <View style={styles.countDivider} />
               <Text style={styles.countValue}>{sample ? post.count || '2640' : post.count}</Text>
             </TouchableOpacity>
@@ -201,12 +223,20 @@ const EventView = ({ navigation, post, sample }) => {
         <View style={styles.eventBody}>
           {description ? (
             <View>
-              <Text style={homeStyles.description} numberOfLines={open ? undefined : 6}>
+              <Text
+                style={homeStyles.description}
+                numberOfLines={cut && !open ? 6 : undefined}
+                onTextLayout={event => {
+                  if (!lines) setLines(event.nativeEvent.lines.length);
+                }}
+              >
                 {t(description)}
               </Text>
-              <TouchableOpacity onPress={() => setOpen(value => !value)}>
-                <Text style={styles.more}>{open ? t('փակել') : t('more')}</Text>
-              </TouchableOpacity>
+              {cut ? (
+                <TouchableOpacity onPress={() => setOpen(value => !value)}>
+                  <Text style={styles.more}>{open ? t('փակել') : t('ավելին')}</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
           {rows.map(row => (
@@ -219,7 +249,25 @@ const EventView = ({ navigation, post, sample }) => {
           ))}
           {post.price ? <Text style={styles.price}>{post.price}</Text> : null}
         </View>
+        {post.photos?.length > 1 ? (
+          <View style={styles.gallery}>
+            {post.photos.map((item, index) => (
+              <TouchableOpacity
+                key={item.id || index}
+                style={styles.galleryItem}
+                activeOpacity={0.85}
+                onPress={() => setPhoto(index)}
+                accessibilityRole="imagebutton"
+              >
+                <Image source={imageSource(item)} style={styles.galleryImage} fadeDuration={0} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
+      {post.photos?.length > 1 ? (
+        <PhotoViewer photos={post.photos} index={photo} onClose={() => setPhoto(null)} />
+      ) : null}
       {post.apiId != null && !sample ? (
         <InviteSheet
           visible={inviting}

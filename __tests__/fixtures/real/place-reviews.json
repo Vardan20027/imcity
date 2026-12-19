@@ -1,0 +1,77 @@
+{
+  "reviews": [
+    {
+      "id": 151,
+      "text": "Лучшее место в городе! Очень вежливый персонал и приятная атмосфера.",
+      "entity_id": 48,
+      "entity_type": "place",
+      "status": "public",
+      "user_id": 24,
+      "createdAt": "2026-10-16T17:34:35.239Z",
+      "updatedAt": "2026-12-18T17:34:35.239Z",
+      "replies_count": 0,
+      "likes_count": 2,
+      "is_liked": false,
+      "user": {
+        "avatar": "https://i.pravatar.cc/300?u=seed.user16.mxt9pyab%40infocity-seed.test",
+        "id": 24,
+        "first_name": "Ani",
+        "last_name": "Grigoryan"
+      },
+      "emotions": [
+        {
+          "emotion_id": 6
+        }
+      ],
+      "images": [
+        {
+          "original": "https://picsum.photos/seed/review-mxt9pyab-151-0/1200/900",
+          "thumbnail": "https://picsum.photos/seed/review-mxt9pyab-151-0/400/300",
+          "id": 97
+        },
+        {
+          "original": "https://picsum.photos/seed/review-mxt9pyab-151-1/1200/900",
+          "thumbnail": "https://picsum.photos/seed/review-mxt9pyab-151-1/400/300",
+          "id": 98
+        }
+      ]
+    },
+    {
+      "id": 147,
+      "text": "Loved the interior and the music. A great place to meet friends.",
+      "entity_id": 48,
+      "entity_type": "place",
+      "status": "public",
+      "user_id": 27,
+      "createdAt": "2026-10-09T17:34:35.239Z",
+      "updatedAt": "2026-12-18T17:34:35.239Z",
+      "replies_count": 2,
+      "likes_count": 5,
+      "is_liked": false,
+      "user": {
+        "avatar": "https://i.pravatar.cc/300?u=seed.user19.mxt9pyab%40infocity-seed.test",
+        "id": 27,
+        "first_name": "Elina",
+        "last_name": "Sargsyan"
+      },
+      "emotions": [
+        {
+          "emotion_id": 6
+        }
+      ],
+      "images": [
+        {
+          "original": "https://picsum.photos/seed/review-mxt9pyab-147-0/1200/900",
+          "thumbnail": "https://picsum.photos/seed/review-mxt9pyab-147-0/400/300",
+          "id": 96
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "total": 6,
+    "page": 1,
+    "limit": 10,
+    "pages_count": 1
+  }
+}

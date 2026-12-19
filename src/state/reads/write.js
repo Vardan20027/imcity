@@ -1,10 +1,7 @@
 import httpClient from '../../services/HttpClient';
 
-const logged = (url, response) => {
-  console.log(url, 'URLLLLL');
-  console.log(response, 'response');
-  return response.data;
-};
+// Not logged: a response carries its request, Authorization header included.
+const logged = (url, response) => response.data;
 
 export const postResource = async (url, payload, config) =>
   logged(url, await httpClient.post(url, payload, config));

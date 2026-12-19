@@ -7,7 +7,7 @@
 //   it means for the feed isn't documented.
 // - Card ids are prefixed ('event-3', 'place-3') because places and events
 //   can share an id; `apiId` keeps the server id for navigation.
-import { countdown, formatDay, formatPrice, formatTime, mapEvent, mapPlace } from './content';
+import { countdown, formatDay, formatPrice, formatTime, hasEnded, mapEvent, mapPlace } from './content';
 
 export const eventCard = (event, lang) => ({
   id: `event-${event.id}`,
@@ -20,6 +20,8 @@ export const eventCard = (event, lang) => ({
   date: formatDay(event.start, lang),
   time: formatTime(event.start),
   countdown: countdown(event.start, lang),
+  // An event that is over can't be joined (only left, by someone going).
+  ended: hasEnded(event),
   description: event.description || event.about,
   location: event.address,
   locationBold: true,
@@ -36,6 +38,7 @@ export const placeCard = (place, lang) => ({
   emotions: place.emotionIds,
   author: place.name,
   logo: place.logo,
+  categorySlug: place.subCategorySlug || place.categorySlug,
   media: place.image,
   description: place.description || place.about,
   location: place.address,
@@ -45,33 +48,33 @@ export const placeCard = (place, lang) => ({
   reactors: [],
 });
 
-// What the home feed shows from its two lists. With a search, only places
-// (events can't be searched). Without one, places wait until every event
+// What the home feed shows from its two lists, with or without a search
+// (both /events and /places take `search`). Places wait until every event
 // page has loaded, so a later events page never lands above places already
 // on screen; an events error counts as done, so places still show.
-export const composeFeed = ({ search, events, places, lang }) => {
+export const composeFeed = ({ events, places, lang }) => {
   const eventsDone = !events.hasNextPage || events.isError;
-  const showPlaces = Boolean(search) || (eventsDone && !events.isLoading);
+  const showPlaces = eventsDone && !events.isLoading;
   return feedItems({
-    events: search ? [] : events.items,
+    events: events.items,
     places: showPlaces ? places.items : [],
     lang,
   });
 };
 
 // Which list the end of the scroll asks for its next page.
-export const nextList = ({ search, events }) =>
-  !search && events.hasNextPage && !events.isError ? 'events' : 'places';
+export const nextList = ({ events }) =>
+  events.hasNextPage && !events.isError ? 'events' : 'places';
 
 export const feedItems = ({ events = [], places = [], lang }) => [
   ...events.map(item => mapEvent(item, lang)).filter(Boolean).map(event => eventCard(event, lang)),
   ...places.map(item => mapPlace(item, lang)).filter(Boolean).map(place => placeCard(place, lang)),
 ];
 
-// The emotion chips and, for the sample feed, the search text. Neither list
-// takes an emotion filter, so the chips filter only cards already loaded, and
-// a card that carries no emotions at all is kept rather than hidden: the
-// server may not send them in list replies.
+// The emotion chips and, for the sample feed, the search text. The server
+// lists already filter by emotion (`emotion_ids`); this also covers the
+// sample feed and cards loaded before a chip changed. A card that carries no
+// emotions at all is kept rather than hidden.
 export const filterFeed = (items, { emotionIds, needle = '' }) =>
   items.filter(item => {
     const emotions = item.emotions || [];

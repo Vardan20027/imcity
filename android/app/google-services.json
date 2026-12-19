@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "760952293710",
+    "project_id": "imcity-33b0a",
+    "storage_bucket": "imcity-33b0a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:760952293710:android:57a1ea68c8eb9cd619b61f",
+        "android_client_info": {
+          "package_name": "com.imcity"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "760952293710-ghfkuikto7bl3pb0b6grs7majasr3b3o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.imcity",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "760952293710-dodr6726u0gt83o7b4e261k5kdd0l1k3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD28ZL3FVkQm52alkDuzVPLyQG1Vie8HlQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "760952293710-dodr6726u0gt83o7b4e261k5kdd0l1k3.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

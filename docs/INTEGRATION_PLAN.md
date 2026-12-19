@@ -33,8 +33,8 @@ The server rejects unknown query fields with 400, so a field it accepts is one i
 
 | List | Accepted | Rejected |
 |---|---|---|
-| `GET /places` | `page`, `limit` (max 100), `search`, `category_id`, `sub_category_id`, `event_category_id`, `place_id`, `is_featured`, `is_active` | `city_id`, `emotion_ids`, `q`, `name`, `sort`, `order`, `latitude`, `longitude`, `radius`, `slug` |
-| `GET /events` | `page`, `limit`, `place_id`, `category_id`, `event_category_id`, `sub_category_id`, `is_featured`, `is_active` | `search`, `city_id`, `start_date`, `end_date`, `from`, `to`, `upcoming`, `sort` |
+| `GET /places` | `page`, `limit` (max 100), `search`, `category_id`, `sub_category_id`, `event_category_id`, `place_id`, `is_featured`, `is_active`, and (rechecked 2026-12-19) `city_id`, `emotion_ids` | `q`, `name`, `sort`, `order`, `latitude`, `longitude`, `radius`, `slug` |
+| `GET /events` | `page`, `limit`, `place_id`, `category_id`, `event_category_id`, `sub_category_id`, `is_featured`, `is_active`, and (rechecked 2026-12-19) `search`, `city_id`, `emotion_ids` | `start_date`, `end_date`, `from`, `to`, `upcoming`, `sort` |
 | `GET /places/{id}/items` | `page`, `limit`, `section_id` | `place_section_id`; `search` under 3 characters |
 | `GET /events/{id}/goings` | `page`, `limit` | |
 
@@ -64,7 +64,7 @@ Added 2026-12-13 (signed out, read-only):
 | Force update or maintenance screen | `GET /mobile` | A | |
 | Sign-up `locale` and `fcm_token` | `POST /users/sign-up` | A | `fcm_token` needs push setup (firebase is installed). |
 | Verify the forgot-password code | `POST /users/verify-forgot-password-code` | wired (Phase 6) | Body `{ code, token }`, found by probing. |
-| Google sign-in | `POST /users/google-sign-in {token}` | A | Needs the Google sign-in SDK. |
+| Google sign-in | `POST /users/firebase-sign-in {idToken}` | A | Google sign-in SDK, then Firebase. |
 | Onboarding username, birthday, gender | none | D | `UpdateProfileDto` has none of them, so they stay local. |
 | App language saved to the account | `update-profile` `locale` | A | |
 | Change password | `POST /users/change-password` | C | |
@@ -83,9 +83,9 @@ Added 2026-12-13 (signed out, read-only):
 | Place page, Events tab | `/events?place_id=` | A\* | The filter is accepted. |
 | Place page, List tab | `/places/{id}/place-sections`, `/places/{id}/items` | A\* | Assumption: List = sections and items. |
 | Event details | `/events/{id}/detail`, `/events/{id}/gallery`, `/events/{id}/goings` | A\* | The screen gets a whole mock post today. It needs an id. |
-| Home feed | `/events` + `/places` (`is_featured`?) | A\* | There is no feed endpoint, and the home city switcher can't filter: `city_id` is rejected. |
+| Home feed | `/events` + `/places` (`is_featured`?) | A\* | There is no feed endpoint. The city switcher and the emotion chips filter both lists (`city_id`, `emotion_ids`, since 2026-12-19). |
 | Emotion counts on cards | `/reviews/{id}/{place\|event}/emotion-counts` | A | |
-| Home search | `/places?search=` | A\* | |
+| Home search | `/events?search=` + `/places?search=` | A\* | Both lists since 2026-12-19. |
 | Map | coordinates from the place detail + a map SDK | D | Needs a map SDK decision. The server has no area search. |
 
 ### User actions
@@ -228,15 +228,29 @@ Every phase is checked with the mock fallback **off**.
 - **Server messages** come in whatever language the server writes them, sometimes English, whatever the app language.
 
 **Google sign-in through Firebase:**
-- **Flow:** the login screen's Google button opens Google's sheet (`@react-native-google-signin/google-signin`). Firebase (`firebase/auth`, the JS SDK) turns the Google ID token into a Firebase ID token. `POST /users/google-sign-in { token }` then gives the app's usual session.
-- **Token:** the spec doesn't say which token the server checks. The app sends the Firebase ID token, then the Google ID token, then Google's OAuth access token, moving on only when the server answers 400. In dev the log names the token that was accepted.
-- **Config:** the values from `GoogleService-Info.plist` and `google-services.json` are in `src/services/firebase/config.js`. The files themselves aren't added to the native projects: no native Firebase SDK is used. React Native Firebase 27 would need dynamic frameworks and SPM for the whole iOS app.
+- **Flow:** the login screen's Google button opens Google's sheet (`@react-native-google-signin/google-signin`). Firebase (`@react-native-firebase/auth`, the native SDK) turns the Google ID token into a Firebase ID token. `POST /users/firebase-sign-in { idToken }` then gives the app's usual session.
+- **Token (2026-12-17):** the backend added `/users/firebase-sign-in`, which takes the Firebase ID token as `{ idToken }` (probed signed out: no token → 400 `MISSING_ID_TOKEN`, a bad one → 401 `INVALID_FIREBASE_TOKEN`). The app sends only that token; the three-token fallback to `/users/google-sign-in` is gone. If Firebase gives no token, nothing is sent and the login screen shows its generic Google message, as it does for a 400 or 401. The dev log has the status and code, never the token.
+- **Logs with tokens removed:** the HTTP client logged the access token on every request, each request's whole config (headers and body) and whole error objects. `write.js` logged whole responses, Authorization header included, and the verification screen logged its token. These now log method, URL and status at most, in dev only.
+- **Config (native Firebase, 2026-12-17):** `ios/imcity/GoogleService-Info.plist` (in the app target's resources) and `android/app/google-services.json`. The JS SDK (`firebase`) is gone.
+  - **iOS:** `AppDelegate` calls `FirebaseApp.configure()`. The Podfile now builds every pod as a static framework (`use_frameworks! :linkage => :static`, `$RNFirebaseAsStaticFramework`), as React Native Firebase documents. As plain static libraries, its code couldn't find FirebaseAuth's Swift header. `$RNFirebaseDisableSPM` takes Firebase from CocoaPods, since SPM's Firebase can't link statically.
+  - **Checked:** the iOS simulator build succeeds and the app starts with Firebase configured from the plist (no errors in the log). A Google sign-in through the native SDK isn't done yet. Android wasn't built.
+  - **Android:** the `com.google.gms.google-services` plugin (4.4.4) reads the JSON.
+  - **Version:** React Native Firebase 26.4.2, not 27. Version 27's Firebase JS dependency needs Node 24, and the project runs on Node 22.
+  - **Client ids:** `config.js` keeps only the Google client ids for `GoogleSignin.configure`. A test checks they match both files and the URL scheme in `Info.plist`.
+  - Firebase's Cocoapods are deprecated after October 2026 (no new versions); moving to SPM needs dynamic frameworks for the whole app.
 - **iOS:** the reversed iOS client id is a URL scheme in `Info.plist`. The Podfile turns on modular headers for `GoogleUtilities` and `RecaptchaInterop`, which GoogleSignIn 10's `AppCheckCore` needs.
-- **Firebase keeps no session** (in-memory persistence). Signing out of the app also signs out of Google and Firebase.
+- **Firebase's own session:** the native SDK keeps its signed-in user (in the keychain on iOS) until sign-out. The app's session is still the backend's token. Signing out of the app also signs out of Google and Firebase.
 - **Checked:** Jest covers the token order and fallback, and the Google/Firebase step with both SDKs mocked. Both Firebase API keys work from JS, and Google is enabled as a provider in the project.
 - **Checked in the iOS simulator:** the Google button opens Google's sign-in page ("to continue to imcity"), so Google accepts the iOS client and URL scheme. Closing the page or cancelling the system prompt returns to the login screen with no error.
 - **First real sign-in (iOS simulator):** Google and Firebase both gave a token, and `/users/google-sign-in` answered 400 to the Firebase ID token and to the Google ID token. Google's OAuth access token is now tried third, and the dev log shows each token's `iss`/`aud`/`azp` and the server's reply. Which token the server takes is still open.
-- **Not checked:** a real Google sign-in, which needs a Google account and creates an account on the backend. Which token the server takes is also unconfirmed. Android was not built.
+- **Signed in for real (iOS simulator, 2026-12-17):** the user signed in with Google and reached the app. The profile shows their Google name, and home loads signed in. Which of the three tokens the server took wasn't captured: the app was relaunched before its log was read.
+- **Google onboarding (fixed):** a Google sign-in used to go straight into the app, so a new Google user skipped the city, emotions, personal information and Add friends steps.
+  - Now, after sign-in, the app reads `current-user`. If it says the city is empty (`city` or `city_id` present and null), onboarding starts at the city step, with the Google name and email filled in. Add friends' Continue opens the app.
+  - Otherwise the app opens as before: when the account has a city, when the reply has no city field at all (its shape is unseen, and a missing field mustn't send every returning user through onboarding), or when the read fails. A reply with no city field logs that in dev.
+  - **Known gap:** closing the app mid-onboarding leaves the tokens stored, so the next launch opens the app without a city.
+  - **Checked:** with Jest (`googleOnboarding.test.js`), then with a real Google sign-in on 2026-12-17 (iOS simulator, native Firebase, `/users/firebase-sign-in`). The account went through onboarding: home shows the chosen city (Gyumri) and emotions, and the profile shows the username, birthday and Google photo. The user confirmed that Add friends showed before the app opened. The log for that run wasn't captured (the app was relaunched), so the request itself wasn't seen. Two tries just before, still on the old bundle, got 400 from `/users/google-sign-in` for all three tokens.
+- **Also fixed:** the email-verification hook logged the verify token and the whole reply. It now logs only the status and message, in dev.
+- **Not checked:** Android was not built.
 - **Android release builds** need the release key's SHA-1 added in Firebase. Only the debug key is registered.
 
 **Phase 2: browsing.** Categories and sub-categories; paged place lists; the place page (detail, gallery, Events tab, List tab); event details; the home feed; emotion counts.
@@ -257,7 +271,7 @@ Every phase is checked with the mock fallback **off**.
     - The coin pill, the weekly activity card and the sample photos, events and listings don't show for a real place.
   - **Event page** opens with `{ id }`. It reads the detail, the gallery (its first photo is the picture when the event has no `image`) and the goings count (`meta.total`). `{ post }` is still accepted for the sample feed.
   - **Home feed:** the server's events, then its places, each paged; places show once every event page has loaded.
-    - A search of 3 or more characters asks `/places` and shows only places, because `/events` rejects `search`.
+    - A search of 3 or more characters asks `/places` and shows only places, because `/events` rejects `search`. *(Since fixed: `/events` takes `search`, and Home asks both, 2026-12-19.)*
     - Cards open the place or event page by id. A place card's emotion chip shows its emotion total, and an event card shows the number going when the list reply has one.
     - The sample `FEED` shows only with the mock flag on.
     - When the emotion chips hide every loaded card and more pages exist, the next page is asked for, so the feed can't stall empty.
@@ -282,9 +296,9 @@ Every phase is checked with the mock fallback **off**.
   - **Emotion chips:** a card with no emotion ids stays visible.
   - Emotion counts use the entity types `place` and `event`. Both are accepted signed out (an unknown type gets 500), so these are confirmed.
 - **Can't work on the server today:**
-  - The home city switcher can't filter, because `city_id` is rejected.
+  - The home city switcher can't filter, because `city_id` is rejected. *(Since fixed, 2026-12-19.)*
   - The emotion chips filter only the cards already loaded: neither list takes an emotion filter.
-  - Event search: `/events` has no `search`.
+  - Event search: `/events` has no `search`. *(Since fixed, 2026-12-19.)*
 - **Not checked:**
   - Any screen with real data: there are 0 places and 0 events.
   - The error state's retry on home: the server answered every time.
@@ -479,6 +493,101 @@ Every phase is checked with the mock fallback **off**.
   - The profile ≡ opens "Միանում եմ"; Settings opens from the name. The prototype links neither.
   - The place chat bubble does nothing, and ⋯ on the event and place pages goes straight to the share sheet. Figma has a chat and menus with Hide and Delete; there are no endpoints for chat, hide or delete.
   - Figma's event page shows participant avatars that open the participants list. A server event shows no avatars (nothing in the reply lists them), so there is nothing to tap.
+
+**Figma gaps (whole app, checked against the UI/UX deck's screen list).** Not a phase; done after Phase 6. Sorted by three questions: does an endpoint exist, has its reply been seen, does it need a new native library.
+- **Built:**
+  - **Add friends at onboarding.** Personal information (step 5) now opens Add friends instead of entering the app. It lists `/users/list` minus the user (id from current-user) and the people already asked (`/contacts/sent`). The plus sends `POST /contacts/request`, and the row then says "Ուղարկված է". A failed request shows under Continue. Continue enters the app and never waits on requests. The sample `data.js` is gone.
+  - **Photo viewer.** Tapping a photo in a place's gallery tab opens it full screen (`src/components/photoViewer`): swipe, page dots, and an "n / total" counter. Figma's emotion row and "Էմոցիա | 2640" pill under the photo are left out: gallery photos carry no emotions or counts.
+  - **Checked:** with Jest (`addFriend.test.js`, `placeScreen.test.js`). Add friends was also seen in a real Google sign-up on 2026-12-17 (the user confirmed it showed); sending a request from it wasn't checked. The viewer needs a place with photos, and uploads answer 500.
+- **Waiting on one real review on the server:** "Who reacted" (the list of people and their emotions) and the memory post (photos, emotions, text and place). `GET /reviews/{id}/{type}` exists but answers `{"reviews": []}`, so a row's shape is unseen.
+- **Needs your choice of library:** the map (`react-native-maps`, or the platform maps apps through links) and "finding you" before Share emotions (a geolocation library). Neither is installed.
+- **Blocked on the backend:** phone and SMS sign-up (no endpoint), share to friends (only event invites exist), chat, the ⋯ Hide and Delete menus, and score and stats.
+- **Deck corrections:** list sections now have a UI (Phase 6). Profile memories come from current-user's `memories` field, not `/reviews/my`; nothing in the app calls `/reviews/my`.
+
+**Whole-app check (iOS simulator, 2026-12-18).** Not a phase. Signed in with the Google account, every tab and the profile and settings screens were opened in the simulator, with the app's log read afterwards.
+- **Works, no errors in the log and no failed requests:** the five tabs; categories and sub-categories with their counts (all 0); Contacts (All and Suggested), a suggested person's page; Messages and Invites tabs; notifications; Going; Settings and its City, Emotions (shows the three saved emotions), Notifications, Security, Change password, Linked accounts, Help and FAQ (rows expand), Edit profile (filled from the account) and Language (English and back).
+- **Can't be checked on the live server:** place, event and gallery screens. The server had no places or events then, so every list was empty ("Առայժմ տվյալներ չկան"). They were checked against real data on 2026-12-19 (see below).
+- **Not done, because each writes to the real account or to someone else:** saving Edit profile, City or Emotions; sending a contact request; starting the business page.
+- **Fixed:**
+  - Google sign-in printed the whole Google account and the server's reply, tokens included (`console.log` of `account` and `response` in `login/hook.js`). Both lines are gone. A leftover `console.log("TOKEN")` on every request (the word only) is gone too.
+  - A person's emotions sheet showed "undefined" as the score when the server sends none. It now shows no score.
+  - Linked accounts showed an empty phone row when there's no phone. It now reads "Հեռախոսահամար".
+  - In English or Russian, "Create a business page", the password rules title, the phone-code prompt and the Share emotions screen's two headings stayed Armenian. They now go through `t()`; "Ի՞նչ զգացիք այստեղ" was added to `phrases.js`.
+- **Still open:**
+  - Change password asks for the current password, which a Google account doesn't have. What the server expects there is a backend question.
+  - The Google and Apple rows in Linked accounts have a chevron but do nothing, and Apple shows a grey box (no Apple icon in the app).
+  - The home city switcher and the Services header can show different cities: home's switch is local, Services shows the profile's city.
+  - Taps sent quickly after a screen change are sometimes dropped in the simulator. That is the test driver, not the app.
+
+**Business screens translated (2026-12-18).** Not a phase. The business sign-up, the owner page, its settings, analytics, events, lists, the owner emotions screens and Share emotions now go through `t()`, with English and Russian for about 90 new strings in `phrases.js`.
+- **Shared parts:** `SheetAction` (sheet menu rows) and `RoundButton` now translate their label, which also translates the profile, contact and chat menus (Share, Block, Mute, Delete). Day names, the hours sheet and the category list translate on display; the saved values stay Armenian, as before.
+- **Category names:** the sign-up, the owner's Edit screen and the Preview showed the server's raw category name ("Eat") in every language. They now show the translated name. The business-name placeholder said "First name" in English; it now says "Name".
+- **Left as is:** sample content that only shows without a server (sample people, events, notifications, the sample address).
+- **Test:** `businessPhrases.test.js` fails if any Armenian string the business screens pass to `t()` or to a translating prop (`label`, `title`, `placeholder`, `emptyTitle`, `message`) lacks English or Russian.
+- **Checked:** in the iOS simulator in English and Russian, the sign-up intro, step 1 (with the category list) and step 2 (days and the hours sheet). The owner pages need an existing business, so they were checked by the test only.
+
+**Checked against real data (2026-12-19).** The server now has seed data: 120 places, 60 events, and items, sections, galleries and goings. The browse mappers were first written from guesses, so they were checked against real replies, fixed, and pinned in `__tests__/realReplies.test.js` (samples in `__tests__/fixtures/real`).
+- **Fixed in the mappers:**
+  - Emotion rows are `{emotion_id, count}`, but the mapper read `id`, so every card had no emotions and the Home emotion chips filtered nothing.
+  - Gallery rows are `{original, thumbnail}`; every photo was dropped.
+  - Section titles are in `translations[].title`; sections had no names.
+  - Event detail names its place in flat `place_name` / `place_image`.
+  - City comes from `city_name`; social links use `type`.
+- **Fixed endpoints:**
+  - `/events/{id}/detail` answers 406 "Only allowed to owner", so every event page failed to load. The event page now reads `/events/{id}`.
+  - The place page now reads the public `/places/{id}` (localized name, emotions, working times, `is_followed`). The owner screens keep `/places/{id}/detail`.
+  - A 404 shows "not found", not "couldn't load" (tested for the place page).
+- **Fixed on screen:**
+  - **Home cards:**
+    - An event price now shows without an address.
+    - There's no empty "|" in the Join chip when the count is unknown, and no blank gap when there's no description.
+    - A card without a logo shows the name's first letter.
+  - **Place page:**
+    - The info tab shows today's hours ("Այսօր փակ է" on a day off) and the city.
+    - The header shows the category, found by id or by the slug the list card passes.
+  - "more" is now "ավելին" in Armenian.
+- **Checked in the iOS simulator (Armenian):**
+  - Home feed with real events (date, price, Join count).
+  - Event page (description, address, phone, price, 10 going).
+  - Services categories with real counts, a category grid, and a place page: gallery, info with hours, list items and events.
+  - Emotion totals match the server.
+  - Nothing was tapped that writes (Join, follow, heart, share emotions).
+- **Server gaps, not worked around:**
+  - The event list has no place name or logo, description, address or going count.
+  - The place list has no logo.
+  - The public `/places/{id}` has no category. *(Fixed on the server later the same day.)*
+  - **Items have no section id**, so the List tab can't group items under headings. `/places/{id}/items?section_id=` does filter (4 sections × 4 items = all 16 for place 109), so the app could ask once per section instead. *(Fixed on the server later the same day: items carry `place_section_id`, and the List tab groups them.)*
+  - The event list starts with past events (Oct 27).
+  - `/places/{id}/working-times` (GET) is 404; times come inside the place reply.
+- **Behaviour change:** the Home emotion chips now really filter. They start from the profile's emotions, so with Calm + Romance, Home shows 42 of the 60 events.
+- **Also checked:** switching to English refetches the server's names in English ("Live Music Session").
+- **Still blank:** the place header category when a place is opened from the event page or Favorites, because those pass no slug. *(Fixed: `/places/{id}` now has `category_id`.)*
+- **Not checked:** fields that need a signed-in request (`is_followed`, `is_going`, `has_user_emotion`), since the samples were fetched signed out.
+
+**Mobile issues fixed (2026-12-19).** Every app-side item in `docs/MOBILE_ISSUES.md` (1–20) is fixed; 21–24 stay open (they need a backend answer, endpoints or a map library). While fixing, the server changed: event and place list rows gained the missing fields, events come upcoming first, `city_id` and `emotion_ids` now filter both lists, `/events` takes `search`, items carry `place_section_id`, `/places/{id}` has its category, and missing ids answer 404. `BACKEND_ISSUES.md` is updated to match.
+- **Data:**
+  - The Going page maps the flat goings row (name, image, and now date, place, price and emotions).
+  - Shops and Services list their sub-categories from `/categories`, with counts from `/sub-categories`, and open each one's places.
+  - Home search asks `/events` and `/places`.
+- **Filters:**
+  - One city for Home and Services (`state/city.js`), starting at "Բոլոր քաղաքները" (All cities), as decided on 2026-12-19; it is sent as `city_id` on Home, the place grids and Attractions. The category counts stay for all cities: `/categories` has no city filter.
+  - The emotion chips are sent as `emotion_ids` on the same lists (and still filter what has loaded).
+- **Events:** an ended event shows "Ավարտված է" instead of Join and can't be joined; someone already going can still leave. The event page adds the category, the city, the end time and the gallery. No play or volume buttons on photos.
+- **Cards:** each card shows its own top three emotions (by count) on Home, the event page, place grids, Attractions, Going and Favorites. Category tiles show none.
+- **Attractions:** the heart follows the place on the server; memories are the place's reviews with photos (`getReviews`); "ավելին" shows only when the text is cut, and opens it.
+- **Place page:** the Info tab adds today's break ("Ընդմիջում 14:00 - 15:00"). The List tab and the header category work from the new server fields with no app change.
+- **Smaller:** the Home card name opens the card; "Արդյունք չկա" whenever a search or filter finds nothing; the "Ծառայություններ" typo.
+- **Tests:**
+  - `mobileFixes.test.js`: the helpers, and the break line against the real place 48 reply.
+  - `eventScreen.test.js`: 404, empty reply, ended event, leaving an ended event.
+  - `writeControls.test.js`: the attraction heart, the memories, and Home's Join chip on an ended event, with the write hooks stubbed.
+  - Jest: 185 pass; only `App.test.tsx` fails, as before.
+- **Checked in the iOS simulator (Armenian):**
+  - Home: order, emotions, search "Գրքի", city Վանաձոր.
+  - Services: Shops → Supermarkets; the Energy chip on Attractions gave the same 3 places as the server.
+  - Attractions detail with a real memory, the event page, the place page (category, Info, List headings) and Going.
+  - Nothing that writes was tapped: the heart and the Join chips are checked by tests only.
+  - The break line was seen in tests only; the place opened has no breaks.
 
 ## 5. Open questions
 

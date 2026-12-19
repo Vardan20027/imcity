@@ -72,7 +72,8 @@ In the App column, ✓ = the app calls it, ✗ = called wrongly (see section 2),
 |---|---|---|---|---|
 | POST | `/users/sign-up` | — | `SignUpDto`: `email`*, `password`* (min 6), `first_name`*, `last_name`*, `fcm_token`, `locale`. [spec] | ✓ |
 | POST | `/users/sign-in` | — | DTO fields not in the spec. The app sends `{email, password}` and reads `access_token`, `refresh_token`, `user` and `verification_token` from the reply. [unverified] | ✓ |
-| POST | `/users/google-sign-in` | — | `{ token* }` [spec] | |
+| POST | `/users/firebase-sign-in` | — | `{ idToken* }`: a Firebase ID token. No idToken → 400 `MISSING_ID_TOKEN`; a bad one → 401 `INVALID_FIREBASE_TOKEN`; other fields refused [probe] | |
+| POST | `/users/google-sign-in` | — | `{ token* }` [spec]. No longer used by the app. | |
 | POST | `/users/facebook-sign-in` | — | `{ token* }` [spec] | |
 | POST | `/users/refresh-token` | — | `{ refresh_token* }` [probe]. An invalid token gets 401 `"Invalid refresh token"`. [probe] Reply shape unverified. | ✓ |
 | POST | `/users/verify-email` | — | DTO fields not in the spec. The app sends `{code, token}`. | ✓ |
@@ -105,14 +106,14 @@ In the App column, ✓ = the app calls it, ✗ = called wrongly (see section 2),
 |---|---|---|---|---|
 | GET | `/places` | opt | `{data, meta}`, `?page&limit` [probe] | ✓ |
 | GET | `/places/by-alias/{alias}` | opt | | |
-| GET | `/places/{id}` | opt | 404 `"Place not found"` when the id doesn't exist [probe] | ✓ |
-| GET | `/places/{id}/detail` | opt | A missing id returns **200 with an empty body**, not 404. [probe] | ✓ |
+| GET | `/places/{id}` | opt | The public place: localized `name`, `city_name`, `emotions` (`{emotion_id, count}`), `working_times`, `place_sections`, `is_followed`, and (since 2026-12-19, late) `category_id`, `category_name`, `sub_category_*`. 404 `"Place not found"` when the id doesn't exist [probe] | ✓ |
+| GET | `/places/{id}/detail` | opt | The owner's copy: every translation (`translations[].language`), `category_id`, `user_id`. A missing id returns **200 with an empty body**, not 404. [probe] | ✓ |
 | POST | `/places` | req | multipart `CreatePlaceMultipartDto` (see section 2, #5) | ✗ |
 | PUT | `/places/{id}` | req | multipart `UpdatePlaceMultipartDto`: the same fields, all optional | ✗ |
 | DELETE | `/places/{id}` | req | | ✓ |
 | PUT | `/places/{id}/working-times` | req | Replaces all working times. DTO fields not in the spec. The app sends `{hours, working_times:[{id, days, start, end}]}`. [unverified] | ✓ |
 | PUT | `/places/{id}/working-times/{timeId}` | req | DTO fields not in the spec | ✓ |
-| GET | `/places/{id}/gallery` | — | | ✓ |
+| GET | `/places/{id}/gallery` | — | `{message, gallery: [{id, type, original, thumbnail}]}` [probe] | ✓ |
 | POST | `/places/{id}/gallery` | req | multipart `images`* (file[]) | ✓ |
 | DELETE | `/places/{id}/gallery/{imageId}` | req | | ✓ |
 | GET | `/places/{placeId}/place-sections` | — | Sections (menus) of a place | |
@@ -132,7 +133,7 @@ In the App column, ✓ = the app calls it, ✗ = called wrongly (see section 2),
 | GET | `/events` | opt | `{data, meta}`, `?page&limit` [probe] |
 | GET | `/events/goings` | req | Events the current user is going to |
 | GET | `/events/invitations` | req | Invitations for the current user |
-| GET | `/events/by-alias/{alias}`, `/events/{id}`, `/events/{id}/detail` | opt | |
+| GET | `/events/by-alias/{alias}`, `/events/{id}`, `/events/{id}/detail` | opt | `/events/{id}` is the public event (`place_name`, `place_image`, `category_name`, `city_name`, `going_count` as a string). `/events/{id}/detail` answers **406 "Only allowed to owner"** to anyone else. [probe] |
 | POST | `/events` | req | multipart `CreateEventMultipartDto`: `image`*, `en`*/`hy`*/`ru`* `{name*, description, about}`, `start_date`*, `end_date`*, `place_id`*, `event_category_id`, `latitude`, `longitude`, `email`, `phone_number`, `address`, `price` (≥0), `max_attendees` (≥1), `is_active`, `is_featured`, `emotion_ids` |
 | PUT / DELETE | `/events/{id}` | req | PUT is multipart with the same fields, all optional; `emotion_ids` isn't listed in the update DTO. [spec] |
 | GET | `/events/{id}/gallery` | — | |
@@ -149,7 +150,7 @@ In the App column, ✓ = the app calls it, ✗ = called wrongly (see section 2),
 |---|---|---|---|
 | POST | `/reviews` | req | multipart; only `images` (up to 3) is in the spec. The other fields aren't documented. |
 | GET | `/reviews/my` | req | |
-| GET | `/reviews/{entityId}/{entityType}` | opt | `entityType` = `place` or `event`; `?page&limit` |
+| GET | `/reviews/{entityId}/{entityType}` | opt | `entityType` = `place` or `event`; `?page&limit`. Reply `{reviews: [{id, text, user{first_name, last_name, avatar}, emotions[{emotion_id}], images[{original, thumbnail, id}], likes_count, replies_count, is_liked, …}], meta}` [probe]. The app's `getReviews` reads it for the attraction memories. |
 | GET | `/reviews/{entityId}/{entityType}/emotion-counts` | — | `[{emotion_id, count}]` [probe] |
 | GET | `/reviews/{reviewId}/replies` | opt | `?page&limit` |
 | GET | `/reviews/{id}/images` | opt | |
@@ -200,3 +201,14 @@ The spec sits behind basic auth, so fetch it yourself:
 ```bash
 curl -u admin -o docs/swagger.json https://api.imcity.am/api-json
 ```
+
+### Seen in real replies (2026-12-19)
+
+- **Lists:** `/places` and `/events` rows have `emotions` as `{emotion_id, count}`.
+  - **Rechecked later the same day (the server changed):** place rows now have `logo` and `city_name`. Event rows now have `description`, `address`, `place_name`, `place_image`, `place_logo`, `city_name`, `category_name`, `going_count` and `is_going`.
+  - Events now come upcoming first (ascending), with ended events last.
+  - Filters that now work: `search` and `city_id` on both lists, `emotion_ids` (comma-separated, matching any) on both, `is_featured` on `/events`. Still ignored: `emotion_id`, and `is_featured` on `/places`. Still 400: `sort`, `from`, `date`, `upcoming`.
+- **Items:** `/places/{id}/items` rows are `{id, title, description, image, price, currency}`, and now also `place_section_id`. `?section_id=` filters them.
+- **Missing ids:** `/places/{id}/detail`, `/places/{id}` and `/events/{id}` now answer 404.
+- **Working times:** `GET /places/{id}/working-times` is 404. The times come inside `/places/{id}`.
+- **Language:** names, descriptions and category names follow `Accept-Language`. Search matches names in that language.

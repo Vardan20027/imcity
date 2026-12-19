@@ -34,17 +34,56 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - FBLazyVector (0.85.2)
+  - Firebase/Auth (12.19.3):
+    - Firebase/CoreOnly
+    - FirebaseAuth (~> 12.19.0)
+  - Firebase/CoreOnly (12.19.3):
+    - FirebaseCore (~> 12.19.3)
+  - FirebaseAppCheckInterop (12.19.0)
+  - FirebaseAuth (12.19.0):
+    - FirebaseAppCheckInterop (~> 12.19.0)
+    - FirebaseAuthInterop (~> 12.19.0)
+    - FirebaseCore (~> 12.19.0)
+    - FirebaseCoreExtension (~> 12.19.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GTMSessionFetcher/Core (< 6.0, >= 3.4)
+    - RecaptchaInterop (~> 101.0)
+  - FirebaseAuthInterop (12.19.0)
+  - FirebaseCore (12.19.3):
+    - FirebaseCoreInternal (~> 12.19.0)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/Logger (~> 8.1)
+  - FirebaseCoreExtension (12.19.0):
+    - FirebaseCore (~> 12.19.0)
+  - FirebaseCoreInternal (12.19.0):
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
   - GoogleSignIn (10.1.0):
     - AppAuth (~> 3.0)
     - AppCheckCore (< 13.0, >= 11.0)
     - GTMAppAuth (~> 6.0)
     - GTMSessionFetcher/Core (< 6.0, >= 3.3)
+  - GoogleUtilities/AppDelegateSwizzler (8.1.5):
+    - GoogleUtilities/Environment
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Network
+    - GoogleUtilities/Privacy
   - GoogleUtilities/Environment (8.1.5):
     - GoogleUtilities/Privacy
   - GoogleUtilities/Logger (8.1.5):
     - GoogleUtilities/Environment
     - GoogleUtilities/Privacy
+  - GoogleUtilities/Network (8.1.5):
+    - GoogleUtilities/Logger
+    - "GoogleUtilities/NSData+zlib"
+    - GoogleUtilities/Privacy
+    - GoogleUtilities/Reachability
+  - "GoogleUtilities/NSData+zlib (8.1.5)":
+    - GoogleUtilities/Privacy
   - GoogleUtilities/Privacy (8.1.5)
+  - GoogleUtilities/Reachability (8.1.5):
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Privacy
   - GoogleUtilities/UserDefaults (8.1.5):
     - GoogleUtilities/Logger
     - GoogleUtilities/Privacy
@@ -1918,6 +1957,53 @@ PODS:
     - Yoga
   - RNDeviceInfo (15.0.2):
     - React-Core
+  - RNFBApp (26.4.2):
+    - Firebase/CoreOnly (~> 12.19.0)
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - RNFBAuth (26.4.2):
+    - Firebase/Auth (~> 12.19.0)
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - RNFBApp
+    - Yoga
   - RNGoogleSignin (17.0.0):
     - GoogleSignIn (= 10.1.0)
     - hermes-engine
@@ -2038,6 +2124,11 @@ PODS:
 DEPENDENCIES:
   - "AsyncStorage (from `../node_modules/@react-native-async-storage/async-storage`)"
   - FBLazyVector (from `../node_modules/react-native/Libraries/FBLazyVector`)
+  - FirebaseAppCheckInterop
+  - FirebaseAuthInterop
+  - FirebaseCore
+  - FirebaseCoreExtension
+  - FirebaseCoreInternal
   - GoogleUtilities/Environment
   - GoogleUtilities/UserDefaults
   - hermes-engine (from `../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)
@@ -2117,6 +2208,8 @@ DEPENDENCIES:
   - RecaptchaInterop
   - RNBootSplash (from `../node_modules/react-native-bootsplash`)
   - RNDeviceInfo (from `../node_modules/react-native-device-info`)
+  - "RNFBApp (from `../node_modules/@react-native-firebase/app`)"
+  - "RNFBAuth (from `../node_modules/@react-native-firebase/auth`)"
   - "RNGoogleSignin (from `../node_modules/@react-native-google-signin/google-signin`)"
   - RNScreens (from `../node_modules/react-native-screens`)
   - RNSVG (from `../node_modules/react-native-svg`)
@@ -2126,6 +2219,13 @@ SPEC REPOS:
   trunk:
     - AppAuth
     - AppCheckCore
+    - Firebase
+    - FirebaseAppCheckInterop
+    - FirebaseAuth
+    - FirebaseAuthInterop
+    - FirebaseCore
+    - FirebaseCoreExtension
+    - FirebaseCoreInternal
     - GoogleSignIn
     - GoogleUtilities
     - GTMAppAuth
@@ -2290,6 +2390,10 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-bootsplash"
   RNDeviceInfo:
     :path: "../node_modules/react-native-device-info"
+  RNFBApp:
+    :path: "../node_modules/@react-native-firebase/app"
+  RNFBAuth:
+    :path: "../node_modules/@react-native-firebase/auth"
   RNGoogleSignin:
     :path: "../node_modules/@react-native-google-signin/google-signin"
   RNScreens:
@@ -2302,8 +2406,15 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   AppAuth: b19b479e4e20f31869ce3fc2302312dc3fce98b8
   AppCheckCore: be8fce5469f68d7f6a29aa94b25f097409ff7fdc
-  AsyncStorage: dba9d05b9aa34413760ea5a74f63a7e7f9fddf73
+  AsyncStorage: 6542eca355b04f9078bb0d7c6d87ad3d352c9ac6
   FBLazyVector: 26fd21c75314e101f280d401e97f27d54f3f7064
+  Firebase: e3c5ab38229ae085490d02398d97b9f5374bbe6e
+  FirebaseAppCheckInterop: bd4b791ffaed7ae719304af6369d243ddee5e4a0
+  FirebaseAuth: 8c38236f67e5e3dd6aacf3e0c46b3eed31e9c820
+  FirebaseAuthInterop: f1ad187a0052276ad49a990538accfdf36fc595d
+  FirebaseCore: ab948de5d99e69aeed3cd6f5ace263ce795b2559
+  FirebaseCoreExtension: 201c78d7491a273d61d8afbf491214276a951e6d
+  FirebaseCoreInternal: 656b1c2fd5a1c5976183dc54b73deda78fb26ee3
   GoogleSignIn: 6c0681460b202440022a4029ac0cbd71ef72068f
   GoogleUtilities: 7dc09b3fa9ecb5c2298b952313d14628b61b9da3
   GTMAppAuth: d5a53b9611d30bb40d92293f72f12c3ac3a08321
@@ -2322,75 +2433,77 @@ SPEC CHECKSUMS:
   React-Core-prebuilt: 41fb2e254f55e369c9a515bf2ffeb36dc32635cf
   React-CoreModules: 29a50b5a2d5e2f6ad9b62bbf588072cc59d66dd6
   React-cxxreact: fec59c31cd8c9fa65d7abeb306ed36c75e8ea7c0
-  React-debug: 0d21117b897ce0359c9d2c9dfe952f237476a14a
-  React-defaultsnativemodule: 5324ae6e80b6b74abff7fd281a9c6642f0ec6d29
-  React-domnativemodule: fe57f4b29def9d482f5d79812b886513734dc872
-  React-Fabric: 31462b9c207206a776dd3ab27b3e0100e2827cd7
-  React-FabricComponents: 15384a2edac9db23fee93c664cac53fde4ed6862
-  React-FabricImage: 5bcdb77bff74addb8ba40790413e049723d8f2ea
-  React-featureflags: 8f94bda290cdf9d00bab058bc7394c143629922b
-  React-featureflagsnativemodule: 52e0e2a76a8b7afe1c2d6714dc08a68afff1d8af
-  React-graphics: 58c6fc2ae980ea5cb30c40f0d707eea9bf6e82a8
+  React-debug: 08e0103ef01c8502c64aeea5d69714711b18e279
+  React-defaultsnativemodule: d3979d0b6dac20f601e4b5535ec2c0d90ab9d4dd
+  React-domnativemodule: beb5afcfc0e220498742766fd9e2fec6aea9ef30
+  React-Fabric: be02c69c37fd55bb9124b346a698a6ec14e7f68e
+  React-FabricComponents: 2dc53576e5de4f31a2bbd38622280fc483592985
+  React-FabricImage: a7e64b04f6d4f7a24029a3a1043a1ed9f9eb10ea
+  React-featureflags: 29e13780db83ecdf143ae329b0c296bfe6eedaad
+  React-featureflagsnativemodule: 9495eddb62a4a77b516401539f9cae8f9c7f8222
+  React-graphics: 585a95a5ba64a9d312712ba53ec176e289452d63
   React-hermes: 7e1fd2b625f97034f2cc6c349e60cf6f88090c52
-  React-idlecallbacksnativemodule: b9c7dcabf0ededb362c1e3c3bf3c60deda237670
-  React-ImageManager: 9c4e66ddd934e32dcbaa3013eb243801cddc6092
-  React-intersectionobservernativemodule: 85837e749bf236828e24b451545261aebdbc0da1
-  React-jserrorhandler: 90e1d565ffff74f08e15b2761f707ae998324476
+  React-idlecallbacksnativemodule: de77399eb4e28e1963f4ab08bbcd8b1ac7e2da41
+  React-ImageManager: 3583637b162b12fdd9e83402b58689a538cef38d
+  React-intersectionobservernativemodule: 663fc150b5d205586b41fc46cf03cf0574da1463
+  React-jserrorhandler: 1f88dc52b277e07e3f80dfa16b822a73815dd9ca
   React-jsi: 2ecc05bebdef18f889ec1b3baaef79e145c05e0c
   React-jsiexecutor: 4f5c7bcd144b79057e89e3930e5cc63fd422b6e2
-  React-jsinspector: a4eaa9f8332746ea1a5cbc35a3bd4397cda44008
-  React-jsinspectorcdp: 299b00723a1c6b741b279309cc5a51176088a406
-  React-jsinspectornetwork: c627b5e3bbd335f2922dbeae4a82f4bfef998bec
-  React-jsinspectortracing: cdb66beec2add56f5f365d96bc59caecb567c2c8
-  React-jsitooling: 8f34b1e5e4125bd40d332f5eea62702cf74a5940
-  React-jsitracing: 2010b90c31c8ea0d75c3b2b6f1bf883e2ce1aedb
+  React-jsinspector: 5c599878d8172d39ee64448e5618ad3e92e8082a
+  React-jsinspectorcdp: f961f1f032b782c87808760a9e601e1f9fb8266a
+  React-jsinspectornetwork: 4bfd44e8cf1c31142904f53e4c05d58be21064c0
+  React-jsinspectortracing: 0cde001b3f8f4143bd0652c37e565b40bb36e86b
+  React-jsitooling: 67db0471e00164d617c96b233e14f9ba098acd4f
+  React-jsitracing: 340800943b43b933d74b23266a9ca247c641a90f
   React-logger: ae9cf96fd8f8035f5dbd632f781ef741596a2993
-  React-Mapbuffer: 95a7bb22f13705cabb2862a6b187a30bde4cf6e0
-  React-microtasksnativemodule: 5fe728295b1a5ef95632dd97fb5a8a2b148c4c05
-  react-native-image-picker: 0150bdd1e22a3bb86fb37d4d41dac1586fc9f946
-  react-native-safe-area-context: d3dcfc863b5b99a529b5ef257375f06046b3f751
+  React-Mapbuffer: ba6cecdd4b529b68476e515ce97e496127ca265a
+  React-microtasksnativemodule: a74a5f3f6f8d2ecdb32df2725b009b5ae06dd2b7
+  react-native-image-picker: 1aba8e0e5aa6b3cd827903f45567c013962b2c5b
+  react-native-safe-area-context: 5e06e28c933cc44df93ebdb643492a132a3b9ca7
   React-NativeModulesApple: 902ad35a8aa6c13085cad3a19f87c5c752aa0115
-  React-networking: c5ab123819ccb65b2e9ca5c0e63a9afcfeb8baef
+  React-networking: d18ff8d90e44d3c2a6a8190c6db5f84a65a00e6c
   React-oscompat: ed8fa636665935e962d4091180ba6f07dcad7ea9
   React-perflogger: 0697ffd8d59f9258ae3676c1d7842640e0323a0a
-  React-performancecdpmetrics: a3062bce49dded0afd8b6b8535f76dd4c02f7103
-  React-performancetimeline: 7ab18bb8503943b1ef8b3c509c397ca2e25bc831
+  React-performancecdpmetrics: 398640479b97cfcaf10283fb421b51ca4c57fa8d
+  React-performancetimeline: 4106df60ad1792bec45aff13f815713a7b74579b
   React-RCTActionSheet: f498102098d724dcf921224e213f946368cd482b
   React-RCTAnimation: 524ff900df5699f9ab15300285c55b7c5787be6b
   React-RCTAppDelegate: e6e328615cce469f86694bbcbab1df6e8b225716
   React-RCTBlob: 1daa84971d2e3896cc8c30c5d77dc6bf5fb5f6da
-  React-RCTFabric: a40b3e733fa25cb9a82e05e4e10a133450709257
-  React-RCTFBReactNativeSpec: d2ce47ee5b09927dbc412fcff6ac696a3bfb862e
+  React-RCTFabric: edb285e9e69f6130191e4fb335a084e640cc4497
+  React-RCTFBReactNativeSpec: 57b62ddfc52d39d8335125448a63972cba34a621
   React-RCTImage: f82b256f6d07ad5f30cfc97013131326b72535d4
   React-RCTLinking: 01220e6d8274dcee9c83f56de32c4e44022cf1ae
   React-RCTNetwork: 9adc7ec4e849c1c308c274094c0244e4227fb1bb
-  React-RCTRuntime: d45d5ccd8f060c11275f15c4dbd9847d851f2d8a
+  React-RCTRuntime: b279828940ee4f0d6c7b814eea6de9f98404118f
   React-RCTSettings: b947cdec353f1c841b436275c7fb8323a090821c
   React-RCTText: b7c2da3080e244c4c9f7446b1b378d85df9aadee
   React-RCTVibration: 0d541ae3d0b8c0ad2e90982e41780b5fc9645833
-  React-rendererconsistency: fba5adaef458215b81f62459f3b1cdcc629348b8
-  React-renderercss: 5b1ef97da0728a80d2767d624c0cf9788a8631d4
-  React-rendererdebug: 2bd863da1edf1e29802bd7846f6053f3b8ae01e4
-  React-RuntimeApple: 94c7a281354a8da41f479eecfecedc15537b75c5
-  React-RuntimeCore: e0c1ba01b7a34d3f24e29cb95db8537a1878caf1
-  React-runtimeexecutor: 50716e5d4de74ce736b32b2dc989835198f97969
-  React-RuntimeHermes: 6c40fca2c6db76d015e42763edc1343c143749ba
-  React-runtimescheduler: 832d3fa2d6b6558989f48a5a8bd9d66e1a521364
-  React-timing: c307da445abf09b4597796951f15118707dd99b5
-  React-utils: 76e964b4a6b480ea47cc22392595028a2a4c879b
-  React-webperformancenativemodule: f7cdde6e05a1f94e7dec4ff4956bdabfd544f2a5
+  React-rendererconsistency: b642dc826f73c222c2816b5dcf6ca52fcffa2725
+  React-renderercss: d40bf31162b2456e0e13b5948e3bced1ad3444d1
+  React-rendererdebug: 136333546de199b595d7e8187d2f133f8c24afdb
+  React-RuntimeApple: 8ca2a0c2f2d4c439f5623f44d3f3b281ed7bbbe5
+  React-RuntimeCore: 6cac84ce51520966c9f8564486584ae361722900
+  React-runtimeexecutor: d0ef14a61dac8947f29274e58b38e81fefd66091
+  React-RuntimeHermes: 8fb8d75b16b58beaa9a7b50bc4e67f32d7fe6618
+  React-runtimescheduler: a007ff6b7583636aa9d1d37f5667ceb05df69708
+  React-timing: a5ff948c7ed5068c34295a16eff70ed3cf857991
+  React-utils: f9153c7f2379092a60214845c37e9c90f023ae53
+  React-webperformancenativemodule: 031b618fe71e8a4b10416a12195adfd274c48e42
   ReactAppDependencyProvider: 2201c845e5f506d5957669e66abb8de5ce20ad1f
-  ReactCodegen: 97ed75bbf5f4a1113ba856658696d63d51289a22
+  ReactCodegen: 90db3ec89bba612e2b20edd8ae9d4127f0c4a0d6
   ReactCommon: 376f3a275bcf5e59a360e0b1762beb3bd41495ce
   ReactNativeDependencies: 69dff82cdb38fc80a7d0beafc742484aa82155f7
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
-  RNBootSplash: 31b5c6d3ad199d6f6c3b8c6bfe98be74047b8ce5
+  RNBootSplash: ae0afd90d6d5e044501e7a9aa99c718e84f8b404
   RNDeviceInfo: d79872e11c8e9c4de0d65b0ee6e0cee719f37fea
-  RNGoogleSignin: 37429fc9460b4f910e1dc0063fdda90cbd009377
-  RNScreens: 39f914a099f9cbe0ec2c33d0dfd01ba56a8ca104
-  RNSVG: a37350c7bc37452fd2b209efa0806f1de0f847ae
-  Yoga: 04bb4bfeb02c0000b940c1e6e89e856cd8de5a71
+  RNFBApp: df30348018ea79cb0d7ac0f67ba98d51726323c0
+  RNFBAuth: 46b18c22ce31af747637afb61bbddb64742d750a
+  RNGoogleSignin: b94f34afa449122396f16cb88e76b3b7b9f13d7b
+  RNScreens: ef3c1757ca2274ef6b90edc223b4931c3fdc4586
+  RNSVG: cfce5e3faaa7c5048df8d0e317ba9d50a9d26453
+  Yoga: 7bc3d5ffbb9f3b12001659657d7a56483fcb1e3a
 
-PODFILE CHECKSUM: 533b1529553f67d3759c61b8802e6aaa4ac92c27
+PODFILE CHECKSUM: 62d54ec08c3956efd1c3f5b0ad42ee0319affedb
 
 COCOAPODS: 1.16.2

@@ -43,10 +43,14 @@ export const searchParam = value => {
   return text.length >= MIN_SEARCH ? text : undefined;
 };
 
+export { emotionParam } from './mappers';
+
 // Paged lists take ?page&limit (limit at most 100). Filters the server
-// accepts (docs/INTEGRATION_PLAN.md §2):
-//   /places: search (3+ characters), category_id, sub_category_id, is_featured
-//   /events: place_id, category_id, event_category_id, is_featured
+// accepts (rechecked 2026-12-19, docs/INTEGRATION_PLAN.md §2):
+//   /places: search (3+ characters), category_id, sub_category_id, city_id,
+//            emotion_ids (is_featured is accepted but ignored)
+//   /events: search (3+ characters), place_id, category_id, event_category_id,
+//            city_id, emotion_ids, is_featured
 //   /places/{id}/items: section_id
 // `url` is a path, or a function of the argument for nested lists; `own`
 // names the argument keys that go into the path rather than the query.
@@ -131,6 +135,9 @@ export const api = createApi({
 
     // Places. Items stay as the server sends them until a real reply is seen.
     getPlaces: pagedList(build, '/places', 'Place'),
+    // The public place: localized name, emotions, working times, sections,
+    // is_followed and (since 2026-12-19) category_id and category_name.
+    // /detail is the owner's copy, with every translation.
     getPlace: build.query({
       query: id => `/places/${id}`,
       providesTags: (result, error, id) => byId('Place', id),
@@ -148,7 +155,7 @@ export const api = createApi({
     }),
 
     // The place page's List tab: sections (a bare array) and their items
-    // (paged). Neither reply has been seen with data.
+    // (paged; each item names its section in place_section_id).
     getPlaceSections: build.query({
       query: id => `/places/${id}/place-sections`,
       transformResponse: toList,
@@ -164,8 +171,9 @@ export const api = createApi({
     // Events. Replies are kept as sent; screens map them (state/api/content.js).
     getEvents: pagedList(build, '/events', 'Event'),
     getEvent: build.query({
-      // Like places, a missing id answers 200 with an empty body.
-      query: id => `/events/${id}/detail`,
+      // The public event. /events/{id}/detail answers 406 "Only allowed to
+      // owner" for anyone else; a missing id here answers 404.
+      query: id => `/events/${id}`,
       providesTags: (result, error, id) => byId('Event', id),
     }),
     // Who is going to one event. Tagged by event, so a going toggle refetches
@@ -370,6 +378,13 @@ export const api = createApi({
       invalidatesTags: unlessError(['Event']),
     }),
 
+    // A place's or event's public reviews: { reviews: [...], meta }.
+    getReviews: build.query({
+      query: ({ entityId, entityType = 'place' }) => `/reviews/${entityId}/${entityType}`,
+      transformResponse: payload => (Array.isArray(payload?.reviews) ? payload.reviews : toList(payload)),
+      providesTags: ['Review'],
+    }),
+
     // "Share your emotions": a review. Only `images` is in the spec; see
     // reviewForm() for the other fields.
     createReview: build.mutation({
@@ -446,6 +461,7 @@ export const {
   useGetCitiesQuery,
   useGetEmotionsQuery,
   useGetCategoriesQuery,
+  useGetReviewsQuery,
   useGetSubCategoriesQuery,
   useGetPlacesInfiniteQuery,
   useGetPlaceQuery,

@@ -121,7 +121,7 @@ const ShareEmotionsScreen = ({ navigation, route }) => {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <PageHeader title={name} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Կիսվել էմոցիաներով</Text>
+        <Text style={styles.title}>{t('Կիսվել էմոցիաներով')}</Text>
         <View style={styles.sharePhotos}>
           <View style={styles.sharePhoto}>
             {photo ? <Image source={photo} style={styles.shareFill} /> : null}
@@ -139,7 +139,7 @@ const ShareEmotionsScreen = ({ navigation, route }) => {
             )}
           </TouchableOpacity>
         </View>
-        <Text style={styles.section}>Ի՞նչ զգացիք այստեղ</Text>
+        <Text style={styles.section}>{t('Ի՞նչ զգացիք այստեղ')}</Text>
         <View style={styles.emotions}>
           {emotions.map(item => {
             const on = picked.has(item.id);
@@ -163,7 +163,7 @@ const ShareEmotionsScreen = ({ navigation, route }) => {
           <TextInput
             value={note}
             onChangeText={setNote}
-            placeholder="Գրեք մի քանի բառ"
+            placeholder={t('Գրեք մի քանի բառ')}
             placeholderTextColor="#B5B5B5"
             multiline
             style={styles.areaInput}

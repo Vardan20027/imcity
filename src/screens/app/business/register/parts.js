@@ -210,14 +210,18 @@ export const LogoPicker = ({ source, onPress }) => (
   </TouchableOpacity>
 );
 
-export const RoundButton = ({ label, onPress }) => (
-  <TouchableOpacity style={styles.roundBtn} onPress={onPress} activeOpacity={0.75}>
-    <Text style={styles.roundLabel}>{label}</Text>
-  </TouchableOpacity>
-);
+export const RoundButton = ({ label, onPress }) => {
+  const t = useT();
+  return (
+    <TouchableOpacity style={styles.roundBtn} onPress={onPress} activeOpacity={0.75}>
+      <Text style={styles.roundLabel}>{t(label)}</Text>
+    </TouchableOpacity>
+  );
+};
 
 export const DaySelect = ({ days, onToggle }) => {
-  const label = days.length ? days.join(', ') : 'Օրեր';
+  const t = useT();
+  const label = days.length ? days.map(day => t(day)).join(', ') : t('Օրեր');
   return (
     <TouchableOpacity style={[styles.dayChip, styles.dayColumn]} onPress={onToggle} activeOpacity={0.8}>
       <Text style={[styles.chipText, !days.length && styles.chipMuted]} numberOfLines={1}>
@@ -228,26 +232,29 @@ export const DaySelect = ({ days, onToggle }) => {
   );
 };
 
-export const DayMenu = ({ days, onChange }) => (
-  <View style={styles.dayMenu}>
-    {DAYS.map(day => {
-      const on = days.includes(day);
-      return (
-        <TouchableOpacity
-          key={day}
-          style={styles.dayOption}
-          onPress={() => {
-            const next = on ? days.filter(item => item !== day) : [...days, day];
-            onChange(next);
-          }}
-        >
-          <Text style={styles.dayOptionText}>{day}</Text>
-          <CheckBox on={on} />
-        </TouchableOpacity>
-      );
-    })}
-  </View>
-);
+export const DayMenu = ({ days, onChange }) => {
+  const t = useT();
+  return (
+    <View style={styles.dayMenu}>
+      {DAYS.map(day => {
+        const on = days.includes(day);
+        return (
+          <TouchableOpacity
+            key={day}
+            style={styles.dayOption}
+            onPress={() => {
+              const next = on ? days.filter(item => item !== day) : [...days, day];
+              onChange(next);
+            }}
+          >
+            <Text style={styles.dayOptionText}>{t(day)}</Text>
+            <CheckBox on={on} />
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+};
 
 export const CenterCamera = () => (
   <View style={styles.centerCamera}>
@@ -279,10 +286,13 @@ const AddBox = ({ on }) => (
 // A searchable pick list. `items` are the server's rows ({ id, name }:
 // categories, cities); without them, the sample category names.
 export const CategorySheet = ({ visible, value, onClose, onSelect, items: rows }) => {
+  const t = useT();
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const all = rows || CATEGORIES.map(name => ({ id: name, name }));
-  const items = q ? all.filter(item => item.name.toLowerCase().includes(q)) : all;
+  const items = q
+    ? all.filter(item => `${item.name} ${t(item.name)}`.toLowerCase().includes(q))
+    : all;
 
   useEffect(() => {
     if (!visible) {
@@ -300,7 +310,7 @@ export const CategorySheet = ({ visible, value, onClose, onSelect, items: rows }
             style={styles.categoryRow}
             onPress={() => onSelect(rows ? item : item.name)}
           >
-            <Text style={styles.categoryText}>{item.name}</Text>
+            <Text style={styles.categoryText}>{t(item.name)}</Text>
             <AddBox on={rows ? value === item.id : value === item.name} />
           </TouchableOpacity>
         ))}
@@ -310,6 +320,7 @@ export const CategorySheet = ({ visible, value, onClose, onSelect, items: rows }
 };
 
 export const TimeSheet = ({ visible, start, end, onClose, onConfirm }) => {
+  const t = useT();
   const [from, setFrom] = useState(start);
   const [to, setTo] = useState(end);
 
@@ -324,7 +335,7 @@ export const TimeSheet = ({ visible, start, end, onClose, onConfirm }) => {
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.timeColumns}>
         <View style={styles.timeColumn}>
-          <Text style={styles.timeHead}>Սկիզբ</Text>
+          <Text style={styles.timeHead}>{t('Սկիզբ')}</Text>
           <View style={styles.timeSelected}>
             <Text style={styles.timeSelectedText}>{formatClock(from)}</Text>
           </View>
@@ -343,7 +354,7 @@ export const TimeSheet = ({ visible, start, end, onClose, onConfirm }) => {
           </ScrollView>
         </View>
         <View style={styles.timeColumn}>
-          <Text style={styles.timeHead}>Ավարտ</Text>
+          <Text style={styles.timeHead}>{t('Ավարտ')}</Text>
           <View style={styles.timeSelected}>
             <Text style={styles.timeSelectedText}>{formatClock(to)}</Text>
           </View>
@@ -364,13 +375,13 @@ export const TimeSheet = ({ visible, start, end, onClose, onConfirm }) => {
       </View>
       <View style={styles.timeActions}>
         <TouchableOpacity style={styles.timeAction} onPress={onClose}>
-          <Text style={styles.timeActionText}>Չեղարկել</Text>
+          <Text style={styles.timeActionText}>{t('Չեղարկել')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.timeAction, styles.timeActionPrimary]}
           onPress={() => onConfirm(from, to)}
         >
-          <Text style={[styles.timeActionText, styles.timeActionTextPrimary]}>Հաստատել</Text>
+          <Text style={[styles.timeActionText, styles.timeActionTextPrimary]}>{t('Հաստատել')}</Text>
         </TouchableOpacity>
       </View>
     </BottomSheet>

@@ -4,31 +4,24 @@ import {
   isSuccessResponse,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
-import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
-  inMemoryPersistence,
-  initializeAuth,
+  getAuth,
   signInWithCredential,
   signOut,
-} from 'firebase/auth';
+} from '@react-native-firebase/auth';
 import { subscribeAuthenticated } from '../api/auth/session';
-import { firebaseConfig, googleClientIds } from './config';
+import { googleClientIds } from './config';
 
 // Google sign-in, in one place: Google's own sheet gives a Google ID token,
 // and Firebase turns it into a Firebase ID token for the same account. The
-// backend's /users/google-sign-in gets one of them (see googleSignIn.js).
-
-let auth;
-const firebaseAuth = () => {
-  if (!auth) {
-    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    // The app's session is the backend's token. Firebase only turns the Google
-    // account into an ID token, so nothing of it is kept between launches.
-    auth = initializeAuth(app, { persistence: inMemoryPersistence });
-  }
-  return auth;
-};
+// backend's /users/firebase-sign-in takes the Firebase one (see googleSignIn.js).
+//
+// Firebase is the native SDK (@react-native-firebase), configured from
+// GoogleService-Info.plist (iOS, read in AppDelegate) and google-services.json
+// (Android, read by the google-services Gradle plugin). The app's session is
+// the backend's token: Firebase only turns the Google account into an ID
+// token, and signs out again with the app (see the end of this file).
 
 let configured = false;
 const configureGoogle = () => {
@@ -37,12 +30,12 @@ const configureGoogle = () => {
   configured = true;
 };
 
-// Firebase's ID token for the Google account, or null if Firebase can't be
-// reached or refuses it: the Google token is still worth sending then.
+// Firebase's ID token for the Google account (what /users/firebase-sign-in
+// takes), or null if Firebase can't be reached or refuses it.
 const firebaseIdTokenFor = async googleIdToken => {
   try {
     const credential = GoogleAuthProvider.credential(googleIdToken);
-    const { user } = await signInWithCredential(firebaseAuth(), credential);
+    const { user } = await signInWithCredential(getAuth(), credential);
     return await user.getIdToken();
   } catch (error) {
     if (__DEV__) console.warn('google-sign-in: Firebase refused the Google account:', error?.code || error?.message);
@@ -50,20 +43,10 @@ const firebaseIdTokenFor = async googleIdToken => {
   }
 };
 
-// Google's OAuth access token for the account, or null if Google won't give one.
-const googleAccessTokenNow = async () => {
-  try {
-    const { accessToken } = await GoogleSignin.getTokens();
-    return accessToken || null;
-  } catch (error) {
-    if (__DEV__) console.warn('google-sign-in: no Google access token:', error?.code || error?.message);
-    return null;
-  }
-};
-
 // Opens Google's account sheet. Resolves to null when the user closes it,
-// otherwise to { googleIdToken, googleAccessToken, firebaseIdToken, email, name }. Throws when
-// Google itself fails (no Play services, misconfigured client).
+// otherwise to { firebaseIdToken, email, name } (firebaseIdToken is null if
+// Firebase refused the account). Throws when Google itself fails (no Play
+// services, misconfigured client).
 export const signInToGoogle = async () => {
   configureGoogle();
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
@@ -78,8 +61,6 @@ export const signInToGoogle = async () => {
   const { idToken, user } = response.data;
   if (!idToken) throw new Error('Google returned no ID token');
   return {
-    googleIdToken: idToken,
-    googleAccessToken: await googleAccessTokenNow(),
     firebaseIdToken: await firebaseIdTokenFor(idToken),
     email: user.email,
     name: user.name,
@@ -90,7 +71,7 @@ export const signInToGoogle = async () => {
 export const signOutOfGoogle = async () => {
   await Promise.all([
     GoogleSignin.signOut().catch(() => {}),
-    auth ? signOut(auth).catch(() => {}) : null,
+    getAuth().currentUser ? signOut(getAuth()).catch(() => {}) : null,
   ]);
 };
 

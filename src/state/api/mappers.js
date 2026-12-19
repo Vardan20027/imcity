@@ -39,6 +39,10 @@ export const nextPageParam = lastPage => {
   return page && pages && page < pages ? page + 1 : undefined;
 };
 
+// The emotion chips as the lists' `emotion_ids` filter: ids joined by
+// commas (a row matches any of them); none picked, no filter.
+export const emotionParam = ids => (ids?.size ? [...ids].sort((x, y) => x - y).join(',') : undefined);
+
 // All items of an infinite query, in page order.
 export const pageItems = data => (data?.pages || []).flatMap(page => page.items);
 

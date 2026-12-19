@@ -3,7 +3,8 @@ import dispatch from '../../../utils/dispatch/dispatch';
 import { userSignIn } from '../../../state/user/operations/userSignIn';
 import { userSignUp } from '../../../state/user/operations/userSignUp';
 import { clearAuthToken, clearRefreshToken, setAuthenticated } from '../../../services/api/auth';
-import { mapCurrentUser } from '../../../state/reads/shape';
+import { mapCurrentUser, recordOf } from '../../../state/reads/shape';
+import { api } from '../../../state/api';
 import { replaceProfile } from '../../app/profile/data';
 import { setRegistration } from '../draft';
 import { signUpPayload } from './signUpPayload';
@@ -105,6 +106,30 @@ const openApp = (response, email) => {
   setAuthenticated(true);
 };
 
+// After a Google sign-in (its tokens already stored): whether the account
+// has no city on /users/current-user, i.e. never went through onboarding.
+// Only an explicit empty `city` or `city_id` counts: the reply's shape is
+// unseen, and a missing field must not send every returning user through
+// onboarding. If current-user can't be read, the app opens as before.
+const hasField = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
+export const lacksCity = user => {
+  if (!user || typeof user !== 'object') return false;
+  const said = hasField(user, 'city') || hasField(user, 'city_id');
+  if (!said && __DEV__) console.log('google-sign-in: current-user has no city field');
+  return said && user.city == null && user.city_id == null;
+};
+
+const newGoogleAccount = async () => {
+  const request = dispatch(api.endpoints.getCurrentUser.initiate(undefined, { forceRefetch: true }));
+  try {
+    return lacksCity(recordOf(await request.unwrap()));
+  } catch {
+    return false;
+  } finally {
+    request.unsubscribe();
+  }
+};
+
 function useContainer() {
   const navigation = useNavigation();
 
@@ -201,7 +226,7 @@ function useContainer() {
       };
     });
 
-  // Google account (via Firebase) → /users/google-sign-in → the app's session.
+  // Google account (via Firebase) → /users/firebase-sign-in → the app's session.
   // Resolves to { ok }, { cancelled } when the sheet was closed, or { message }.
   const handleGoogleSignIn = async () => {
     let account;
@@ -215,12 +240,33 @@ function useContainer() {
     try {
       const response = await signInWithGoogle(account);
       if (!response?.access_token) throw new Error('The reply has no session');
+      if (await newGoogleAccount()) {
+        // A new Google account: the same onboarding as an email sign-up
+        // (city, emotions, personal information, Add friends), whose last
+        // step opens the app.
+        const patch = mapCurrentUser(response);
+        const email = patch.email || account.email || '';
+        setRegistration({
+          email,
+          password: '',
+          name: patch.name || account.name || '',
+          city: null,
+          emotions: [],
+          username: '',
+          birthday: '',
+          gender: '',
+        });
+        replaceProfile({ ...patch, email });
+        navigation.navigate('ChooseCity');
+        return { ok: true };
+      }
       openApp(response, account.email);
       return { ok: true };
     } catch (error) {
       await signOutOfGoogle();
-      // A 400 means the server refused the token: nothing the user can act on.
-      const message = errorStatus(error) === 400 ? '' : errorText(error);
+      // 400 or 401 means the token was refused (INVALID_FIREBASE_TOKEN):
+      // nothing the user can act on, so the generic message shows.
+      const message = [400, 401].includes(errorStatus(error)) ? '' : errorText(error);
       return { message: message || GOOGLE_FAILED };
     }
   };

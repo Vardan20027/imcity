@@ -1,0 +1,105 @@
+{
+  "logo": "https://picsum.photos/seed/seed-place-48-mxt9pyab-lounge-lusine-logo/300/300",
+  "image": "https://picsum.photos/seed/seed-place-48-mxt9pyab-lounge-lusine-cover/600/400",
+  "image_original": "https://picsum.photos/seed/seed-place-48-mxt9pyab-lounge-lusine-cover/1600/1067",
+  "id": 48,
+  "slug": "seed-place-48-mxt9pyab-lounge-lusine",
+  "email": "info.48.mxt9pyab@infocity-seed.test",
+  "phone_number": "+37418706639",
+  "longitude": "44.49363266",
+  "latitude": "40.18386470",
+  "social_links": [
+    {
+      "url": "https://facebook.com/seed-place-48-mxt9pyab-lounge-lusine",
+      "type": "facebook"
+    },
+    {
+      "url": "https://instagram.com/seed-place-48-mxt9pyab-lounge-lusine",
+      "type": "instagram"
+    }
+  ],
+  "address": "94 Abovyan St.",
+  "city_name": "Ալավերդի",
+  "is_owner": false,
+  "name": "Լաունջ Լուսինե",
+  "description": "Ժամանակակից հարմարավետություն և ավանդական հայկական հյուրընկալություն։",
+  "about": "Ընտանեկան վայր՝ իր պատմությամբ։ Եկեք մթնոլորտի համար, մնացեք մարդկանց համար։ Խմբերի և հատուկ առիթների համար ընդունվում են ամրագրումներ։",
+  "category_id": 4,
+  "sub_category_id": null,
+  "city_id": 21,
+  "category_slug": "tourism",
+  "category_name": "Տուրիզմ",
+  "sub_category_slug": null,
+  "sub_category_name": null,
+  "is_followed": false,
+  "working_times": [
+    {
+      "id": 330,
+      "weekday": "monday",
+      "start_time": "10:00:00",
+      "end_time": "23:00:00",
+      "is_working_day": true,
+      "breaks": [
+        {
+          "start": "14:00",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": 331,
+      "weekday": "tuesday",
+      "start_time": "10:00:00",
+      "end_time": "23:00:00",
+      "is_working_day": true,
+      "breaks": [
+        {
+          "start": "14:00",
+          "end": "15:00"
+        }
+      ]
+    }
+  ],
+  "emotions": [
+    {
+      "emotion_id": 6,
+      "count": 31
+    },
+    {
+      "emotion_id": 7,
+      "count": 1
+    },
+    {
+      "emotion_id": 4,
+      "count": 1
+    },
+    {
+      "emotion_id": 2,
+      "count": 2
+    },
+    {
+      "emotion_id": 5,
+      "count": 1
+    },
+    {
+      "emotion_id": 1,
+      "count": 26
+    }
+  ],
+  "place_sections": [
+    {
+      "id": 140,
+      "translation": {
+        "title": "Աղանդեր",
+        "description": null
+      }
+    },
+    {
+      "id": 141,
+      "translation": {
+        "title": "Ծառայություններ",
+        "description": null
+      }
+    }
+  ]
+}

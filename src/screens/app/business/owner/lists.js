@@ -25,6 +25,7 @@ import pickImage from '../../../../utils/pickImage';
 
 
 const LocalListPane = ({ navigation }) => {
+  const t = useT();
   const lists = useOwnerLists();
   return (
     <View>
@@ -35,7 +36,7 @@ const LocalListPane = ({ navigation }) => {
       ) : (
         <TouchableOpacity style={styles.drop} onPress={() => navigation.navigate('OwnerListForm')}>
           <Text style={styles.plus}>+</Text>
-          <Text style={styles.hint}>Ավելացնել առաջարկ</Text>
+          <Text style={styles.hint}>{t('Ավելացնել առաջարկ')}</Text>
         </TouchableOpacity>
       )}
       {lists.map(item => (
@@ -51,7 +52,7 @@ const LocalListPane = ({ navigation }) => {
             <Text style={styles.body} numberOfLines={3}>{item.description}</Text>
             <View style={styles.row}>
               <Text style={styles.price}>{item.price}</Text>
-              <Text style={styles.meta}>{item.views ? `${item.views} դիտում` : ''}</Text>
+              <Text style={styles.meta}>{item.views ? `${item.views} ${t('դիտում')}` : ''}</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -61,6 +62,7 @@ const LocalListPane = ({ navigation }) => {
 };
 
 const LocalListForm = ({ navigation, route }) => {
+  const t = useT();
   const lists = useOwnerLists();
   const current = lists.find(item => item.id === route.params?.id);
   const [image, setImage] = useState(current?.image || null);
@@ -97,7 +99,7 @@ const LocalListForm = ({ navigation, route }) => {
         </TouchableOpacity>
         <View style={styles.block}>
           <RegField label="Անվանում" value={title} onChangeText={setTitle} />
-          <Text style={styles.label}>Նկարագրություն</Text>
+          <Text style={styles.label}>{t('Նկարագրություն')}</Text>
           <View style={styles.area}>
             <TextInput value={description} onChangeText={setDescription} multiline style={styles.areaInput} />
           </View>
@@ -110,6 +112,7 @@ const LocalListForm = ({ navigation, route }) => {
 };
 
 const LocalListDetail = ({ navigation, route }) => {
+  const t = useT();
   const lists = useOwnerLists();
   const item = lists.find(entry => entry.id === route.params?.id);
   const [menu, setMenu] = useState(false);
@@ -142,7 +145,7 @@ const LocalListDetail = ({ navigation, route }) => {
           <Text style={styles.body}>{item.description}</Text>
           <Text style={styles.price}>{item.price}</Text>
           <Text style={styles.meta}>
-            {[item.views && `${item.views} դիտում`, item.comments && `${item.comments} մեկնաբանություն`]
+            {[item.views && `${item.views} ${t('դիտում')}`, item.comments && `${item.comments} ${t('մեկնաբանություն')}`]
               .filter(Boolean)
               .join(' · ')}
           </Text>
@@ -176,7 +179,7 @@ const LocalListDetail = ({ navigation, route }) => {
         />
       </BottomSheet>
       <BottomSheet visible={confirm} onClose={() => setConfirm(false)}>
-        <Text style={styles.sheetText}>Ջնջե՞լ լիստ-ի առաջարկը: Այս գործողությունը հնարավոր չի լինի հետարկել:</Text>
+        <Text style={styles.sheetText}>{t('Ջնջե՞լ լիստ-ի առաջարկը: Այս գործողությունը հնարավոր չի լինի հետարկել:')}</Text>
         <View style={styles.gap} />
         <PrimaryButton label="Ջնջել" onPress={remove} />
       </BottomSheet>
@@ -267,6 +270,7 @@ const SectionChips = ({ placeId, sections }) => {
 };
 
 const ServerListPane = ({ navigation, placeId }) => {
+  const t = useT();
   const lang = useLanguage();
   const list = usePlaceItems(placeId, true);
   const sections = usePlaceSections(placeId);
@@ -283,7 +287,7 @@ const ServerListPane = ({ navigation, placeId }) => {
       ) : (
         <TouchableOpacity style={styles.drop} onPress={add}>
           <Text style={styles.plus}>+</Text>
-          <Text style={styles.hint}>Ավելացնել առաջարկ</Text>
+          <Text style={styles.hint}>{t('Ավելացնել առաջարկ')}</Text>
         </TouchableOpacity>
       )}
       <View style={styles.block}>
@@ -319,6 +323,7 @@ const ServerListPane = ({ navigation, placeId }) => {
 };
 
 const ServerListForm = ({ navigation, route }) => {
+  const t = useT();
   const { placeId, item: current } = route.params;
   const [image, setImage] = useState(current?.image || null);
   const [title, setTitle] = useState(current?.name || '');
@@ -372,7 +377,7 @@ const ServerListForm = ({ navigation, route }) => {
         </TouchableOpacity>
         <View style={styles.block}>
           <RegField label="Անվանում" value={title} onChangeText={setTitle} />
-          <Text style={styles.label}>Նկարագրություն</Text>
+          <Text style={styles.label}>{t('Նկարագրություն')}</Text>
           <View style={styles.area}>
             <TextInput value={description} onChangeText={setDescription} multiline style={styles.areaInput} />
           </View>
@@ -405,6 +410,7 @@ const ServerListForm = ({ navigation, route }) => {
 };
 
 const ServerListDetail = ({ navigation, route }) => {
+  const t = useT();
   const { placeId, item } = route.params;
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -456,7 +462,7 @@ const ServerListDetail = ({ navigation, route }) => {
         />
       </BottomSheet>
       <BottomSheet visible={confirm} onClose={() => setConfirm(false)}>
-        <Text style={styles.sheetText}>Ջնջե՞լ լիստ-ի առաջարկը: Այս գործողությունը հնարավոր չի լինի հետարկել:</Text>
+        <Text style={styles.sheetText}>{t('Ջնջե՞լ լիստ-ի առաջարկը: Այս գործողությունը հնարավոր չի լինի հետարկել:')}</Text>
         <View style={styles.gap} />
         <SaveError error={remove.error} />
         <PrimaryButton

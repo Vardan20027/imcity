@@ -150,7 +150,7 @@ const ProfileBody = ({ user, isOwn, navigation, onMenu, onAdd, addError, added }
       ) : null}
       <EmotionSheet
         visible={emotions}
-        score={String(user.score).replace(',', '')}
+        score={user.score == null ? '' : String(user.score).replace(',', '')}
         emotions={user.emotions}
         onClose={() => setEmotions(false)}
       />

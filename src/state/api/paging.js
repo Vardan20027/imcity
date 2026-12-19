@@ -29,3 +29,14 @@ export const useDebounced = (value, delay = 350) => {
   }, [value, delay]);
   return settled;
 };
+
+// A list filtered on the device (the emotion chips) can hide every loaded
+// row while more pages exist: the empty list never scrolls to its end, so
+// ask for the next page here.
+export const useLoadPastFilter = (list, loaded, shown) => {
+  const stuck = loaded > 0 && shown === 0 && Boolean(list.hasNextPage) && !list.isFetching;
+  useEffect(() => {
+    if (stuck) list.loadMore();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stuck]);
+};

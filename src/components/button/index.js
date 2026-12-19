@@ -4,7 +4,7 @@ import styles from './styles';
 import { useT } from '../../locales/useT';
 
 
-const Button = ({ label, onPress, disabled = false, style, labelStyle }) => {
+const Button = ({ label, onPress, disabled = false, style, labelStyle, testID }) => {
   const t = useT();
   return (
   <TouchableOpacity
@@ -12,6 +12,8 @@ const Button = ({ label, onPress, disabled = false, style, labelStyle }) => {
     onPress={onPress}
     disabled={disabled}
     activeOpacity={0.85}
+    accessibilityRole="button"
+    testID={testID}
   >
     <Text style={[styles.label, disabled && styles.labelDisabled, labelStyle]}>
       {t(label)}

@@ -43,10 +43,11 @@ import {
 import { normalize } from '../../../assets/deviceInfo/normalize';
 import {
   useGetEmotionCountsQuery,
+  useGetCategoriesQuery,
   useGetEmotionsQuery,
-  useGetPlaceDetailQuery,
+  useGetPlaceQuery,
 } from '../../../state/api';
-import { countsByIcon, isMissing, mapPlace } from '../../../state/api/content';
+import { countsByIcon, isMissing, mapPlace, todayBreaks, todayHours } from '../../../state/api/content';
 import { nearEnd } from '../../../state/api/paging';
 import { imageSource, numericId } from '../../../state/reads/shape';
 import LoadState, { loadProps } from '../../../components/loadState';
@@ -181,12 +182,34 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
   const t = useT();
   const lang = useLanguage();
   const [tab, setTab] = useState(params.initialTab || 'gallery');
-  const detail = useGetPlaceDetailQuery(placeId);
+  const detail = useGetPlaceQuery(placeId);
   const place = useMemo(() => mapPlace(detail.currentData, lang), [detail.currentData, lang]);
-  const missing = detail.isSuccess && isMissing(detail.currentData);
+  const missing =
+    (detail.isSuccess && isMissing(detail.currentData)) || detail.error?.status === 404;
   const { data: emotions } = useGetEmotionsQuery();
+  // Place detail sends category_id only; the name comes from /categories.
+  const { data: categories } = useGetCategoriesQuery();
+  const categoryName = useMemo(() => {
+    // By id (owner copy) or by the slug the list card passed.
+    const slug = place?.subCategorySlug || place?.categorySlug || params.categorySlug;
+    const list = categories || [];
+    const subs = list.flatMap(item => item.subCategories);
+    const byId =
+      (place?.subCategoryId != null && subs.find(item => item.id === place.subCategoryId)) ||
+      list.find(item => item.id === place?.categoryId);
+    const found = byId || (slug ? [...subs, ...list].find(item => item.slug === slug) : null);
+    return found?.name || place?.category || '';
+  }, [categories, place, params.categorySlug]);
   const { data: counts } = useGetEmotionCountsQuery({ entityId: placeId, entityType: 'place' });
   const totals = countsByIcon(counts, emotions);
+  // Today's hours, with the lunch break (if any) on a second line.
+  const breaks = todayBreaks(place?.workingTimes);
+  const hoursText = [
+    t(todayHours(place?.workingTimes)),
+    breaks ? `${t('Ընդմիջում')} ${breaks}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
   const [breakdown, setBreakdown] = useState(false);
   // Each server emotion with its count, for the breakdown sheet. The app's
   // icons are matched by position, as on the share-emotions screen.
@@ -220,6 +243,8 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
         <Header navigation={navigation} title={name} onShare={share} />
         <LoadState
           {...loadProps(detail)}
+          // A 404 is an answer ("not found"), not a failure to retry.
+          error={loadProps(detail).error && !missing}
           emptyTitle={missing ? 'Չի գտնվել' : undefined}
           style={styles.tabState}
         />
@@ -229,7 +254,7 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <Header navigation={navigation} title={name} handle={place.category} onShare={share} />
+      <Header navigation={navigation} title={name} handle={t(categoryName)} onShare={share} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
@@ -314,7 +339,7 @@ const PlaceScreen = ({ navigation, placeId, params }) => {
         <Tabs tab={tab} onChange={changeTab} />
 
         {tab === 'gallery' ? <PlaceGallery placeId={placeId} /> : null}
-        {tab === 'info' ? <PlaceInfo place={place} /> : null}
+        {tab === 'info' ? <PlaceInfo place={place} hours={hoursText} /> : null}
         {tab === 'event' ? <PlaceEvents placeId={placeId} list={events} /> : null}
         {tab === 'list' ? <PlaceList placeId={placeId} list={items} /> : null}
       </ScrollView>
@@ -456,7 +481,7 @@ const SampleBusinessScreen = ({ navigation }) => {
               energiesOn ? styles.energyLabelActive : styles.energyLabelIdle,
             ]}
           >
-            Կիսվել էմոցիաներով
+            {t('Կիսվել էմոցիաներով')}
           </Text>
         </TouchableOpacity>
 

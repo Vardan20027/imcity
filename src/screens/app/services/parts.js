@@ -63,13 +63,43 @@ export const ServiceIcon = ({ name, size = 18 }) => (
   />
 );
 
-export const EmotionMarks = ({ size = 12 }) => (
-  <View style={styles.emotions}>
-    <LeafIcon width={normalize(size)} height={normalize(size)} />
-    <FireIcon width={normalize(size)} height={normalize(size)} />
-    <HeartFillIcon width={normalize(size)} height={normalize(size * 0.875)} />
-  </View>
-);
+const EMOTION_BY_ID = Object.fromEntries(EMOTIONS.map(item => [item.id, item]));
+
+// A card's own emotions: `ids` is the card's emotion ids, most felt first
+// (state/api/content.js sorts them by count); up to three are drawn, and
+// none when the card has none. Without `ids` (sample screens with no server
+// data) it draws the design's sample marks.
+export const EmotionMarks = ({ ids, size = 12, style }) => {
+  if (!ids) {
+    return (
+      <View style={[styles.emotions, style]}>
+        <LeafIcon width={normalize(size)} height={normalize(size)} />
+        <FireIcon width={normalize(size)} height={normalize(size)} />
+        <HeartFillIcon width={normalize(size)} height={normalize(size * 0.875)} />
+      </View>
+    );
+  }
+  const shown = ids.map(id => EMOTION_BY_ID[id]).filter(Boolean).slice(0, 3);
+  if (!shown.length) return null;
+  return (
+    <View style={[styles.emotions, style]} testID="emotion-marks">
+      {shown.map(item => (
+        <MIcon
+          key={item.id}
+          name={item.icon}
+          width={normalize(size)}
+          height={normalize(size)}
+          color={item.color}
+        />
+      ))}
+    </View>
+  );
+};
+
+// Emotion chips filter a list the server can't filter by emotion: a card is
+// kept when it has one of the picked emotions, or carries none at all.
+export const matchesEmotions = (ids, selectedIds) =>
+  !selectedIds?.size || !ids?.length || ids.some(id => selectedIds.has(id));
 
 export const SearchField = ({ value, onChangeText, style }) => {
   const t = useT();

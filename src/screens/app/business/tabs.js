@@ -1,7 +1,7 @@
 // The place page's tabs for a real place (one with a server id). Each reads
 // its own endpoint and shows its own loading, empty and error state; none
 // falls back to the sample content in index.js.
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ROUT_NAMES } from '../../../constants/rout';
@@ -26,6 +26,7 @@ import { imageSource, mapGalleryPhoto } from '../../../state/reads/shape';
 import LoadState, { loadProps } from '../../../components/loadState';
 import { useLanguage, useT } from '../../../locales/useT';
 import { ClockIcon, PhoneIcon, PinIcon, WebIcon } from './icons';
+import PhotoViewer from '../../../components/photoViewer';
 import styles from './styles';
 
 const EMPTY = 'Առայժմ տվյալներ չկան';
@@ -36,16 +37,25 @@ export const PlaceGallery = ({ placeId }) => {
     () => (query.currentData || []).map(mapGalleryPhoto).filter(Boolean),
     [query.currentData],
   );
+  const [open, setOpen] = useState(null);
   if (!shots.length) {
     return <LoadState {...loadProps(query)} emptyTitle={EMPTY} style={styles.tabState} />;
   }
   return (
     <View style={styles.gallery}>
       {shots.map((item, index) => (
-        <View key={item.id || index} style={styles.galleryItem}>
+        <TouchableOpacity
+          key={item.id || index}
+          style={styles.galleryItem}
+          activeOpacity={0.85}
+          onPress={() => setOpen(index)}
+          accessibilityRole="imagebutton"
+          testID={`gallery-photo-${index}`}
+        >
           <Image source={imageSource(item)} style={styles.galleryImage} fadeDuration={0} />
-        </View>
+        </TouchableOpacity>
       ))}
+      <PhotoViewer photos={shots} index={open} onClose={() => setOpen(null)} />
     </View>
   );
 };
@@ -55,7 +65,9 @@ export const PlaceInfo = ({ place, hours }) => {
   const navigation = useNavigation();
   const text = place.description || place.about;
   const rows = [
-    place.address ? { key: 'location', icon: <PinIcon />, text: place.address } : null,
+    place.address
+      ? { key: 'location', icon: <PinIcon />, text: [place.address, place.city].filter(Boolean).join(', ') }
+      : null,
     place.phone ? { key: 'phone', icon: <PhoneIcon />, text: place.phone } : null,
     place.website ? { key: 'web', icon: <WebIcon />, text: place.website } : null,
     hours ? { key: 'hours', icon: <ClockIcon />, text: hours } : null,

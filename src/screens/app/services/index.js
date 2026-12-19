@@ -7,19 +7,18 @@ import MIcon from '../../../components/svgs';
 import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import { COLORS } from '../../../assets/rootStyles';
 import { ROUT_NAMES } from '../../../constants/rout';
-import { EmotionMarks, SearchField, ServiceIcon } from './parts';
+import { SearchField, ServiceIcon } from './parts';
 import { SERVICE_CATEGORIES, SHOPS } from './data';
-import { CITY_NAMES, pickCities } from '../../../constants/cities';
+import { setCity, useCity, useCityOptions } from '../../../state/city';
 import { AttractionsScreen, AttractionDetailScreen } from './attractions';
 import { CategoryListScreen, PlaceGridScreen } from './lists';
-import { useGetCategoriesQuery, useGetCitiesQuery } from '../../../state/api';
+import { useGetCategoriesQuery } from '../../../state/api';
 import { USE_MOCKS } from '../../../state/api/mocks';
 import { nameOf } from '../../../state/reads/shape';
 import { toPhrase } from '../../../locales/catalog';
 import { useT } from '../../../locales/useT';
 import styles from './styles';
 import NotificationBell from '../../../components/notificationBell';
-import { useProfile } from '../profile/data';
 
 const Stack = createNativeStackNavigator();
 
@@ -64,15 +63,13 @@ const countLabel = (count, mock) => {
 
 const ServicesHome = ({ navigation }) => {
   const t = useT();
-  const user = useProfile();
-  // The profile's city until the user picks one here. Derived, not copied
-  // into state, so it follows the profile once that loads.
-  const [pickedCity, setCity] = useState(null);
-  const city = pickedCity || toPhrase(user.city) || 'Երևան';
+  // One city for Home and Services (state/city.js); it filters the lists.
+  // The category counts are for every city: /categories has no city filter.
+  const city = useCity();
+  const cityOptions = useCityOptions();
   const [cityOpen, setCityOpen] = useState(false);
   const [query, setQuery] = useState('');
   const { data: remoteCategories } = useGetCategoriesQuery();
-  const { data: remoteCities } = useGetCitiesQuery();
   const categories = remoteCategories?.length
     ? remoteCategories
         .filter(item => item?.slug !== 'attractions')
@@ -95,7 +92,6 @@ const ServicesHome = ({ navigation }) => {
     : CATEGORIES.map(item => ({ ...item, count: countLabel(null, MOCK_COUNT) }));
   const attractions = (remoteCategories || []).find(item => item?.slug === 'attractions');
   const featuredCount = countLabel(attractions?.placesCount, MOCK_FEATURED_COUNT);
-  const cityNames = pickCities(remoteCities?.length ? remoteCities.map(nameOf) : CITY_NAMES).map(toPhrase);
 
   const onNotifications = useCallback(() => {
     navigation.navigate(ROUT_NAMES.NOTIFICATIONS);
@@ -106,14 +102,15 @@ const ServicesHome = ({ navigation }) => {
       navigation.navigate('Attractions', { categoryId: item.categoryId });
       return;
     }
-    if (item.screen === 'shops') {
-      navigation.navigate('CategoryList', { title: 'Խանութներ', items: SHOPS });
-      return;
-    }
-    if (item.screen === 'services') {
+    // Shops and Services open their sub-categories, read from the server
+    // (CategoryList); the sample lists are only for mock mode.
+    if (item.screen === 'shops' || item.screen === 'services') {
+      const shops = item.screen === 'shops';
       navigation.navigate('CategoryList', {
-        title: 'Ծառայություներ',
-        items: SERVICE_CATEGORIES,
+        title: shops ? 'Խանութներ' : 'Ծառայություններ',
+        categoryId: item.categoryId,
+        icons: shops ? 'shop' : 'svc',
+        items: USE_MOCKS ? (shops ? SHOPS : SERVICE_CATEGORIES) : undefined,
       });
       return;
     }
@@ -137,7 +134,7 @@ const ServicesHome = ({ navigation }) => {
           onPress={() => setCityOpen(v => !v)}
         >
           <MIcon name={ICON_NAMES.APP_LOGO} width={normalize(32)} height={normalize(32)} />
-          <Text style={styles.cityName}>{t(city)}</Text>
+          <Text style={styles.cityName}>{t(city.name)}</Text>
           <MIcon
             name={ICON_NAMES.ARROWS.DOWN}
             width={normalize(16)}
@@ -163,7 +160,7 @@ const ServicesHome = ({ navigation }) => {
             </View>
             <View style={styles.featuredText}>
               <Text style={styles.featuredTitle}>{t('Տեսարժան վայրեր')}</Text>
-              <EmotionMarks size={16} />
+              {/* No emotion marks: the server has no emotions per category. */}
             </View>
             <Text style={styles.featuredCount}>{featuredCount}</Text>
           </TouchableOpacity>
@@ -187,7 +184,6 @@ const ServicesHome = ({ navigation }) => {
                     </Text>
                     {item.chevron ? <ServiceIcon name="chevron" size={16} /> : null}
                   </View>
-                  <EmotionMarks size={12} />
                 </View>
                 <Text style={styles.categoryCount}>{item.count}</Text>
               </View>
@@ -199,16 +195,16 @@ const ServicesHome = ({ navigation }) => {
         <>
           <Pressable style={styles.cityMenuBackdrop} onPress={() => setCityOpen(false)} />
           <View style={styles.cityMenu}>
-            {cityNames.map(name => (
+            {cityOptions.map(option => (
               <TouchableOpacity
-                key={name}
-                style={[styles.cityOption, name === city && styles.cityOptionSelected]}
+                key={option.name}
+                style={[styles.cityOption, option.name === city.name && styles.cityOptionSelected]}
                 onPress={() => {
-                  setCity(name);
+                  setCity(option);
                   setCityOpen(false);
                 }}
               >
-                <Text style={styles.cityOptionText}>{t(name)}</Text>
+                <Text style={styles.cityOptionText}>{t(option.name)}</Text>
               </TouchableOpacity>
             ))}
           </View>

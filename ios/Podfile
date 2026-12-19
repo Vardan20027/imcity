@@ -8,11 +8,15 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
-linkage = ENV['USE_FRAMEWORKS']
-if linkage != nil
-  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
-  use_frameworks! :linkage => linkage.to_sym
-end
+# @react-native-firebase: Firebase from CocoaPods (SPM's Firebase can't link
+# statically), built as static frameworks, as React Native Firebase documents:
+# as plain static libraries its code can't find FirebaseAuth's Swift header.
+$RNFirebaseDisableSPM = true
+$RNFirebaseAsStaticFramework = true
+
+linkage = ENV['USE_FRAMEWORKS'] || 'static'
+Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
+use_frameworks! :linkage => linkage.to_sym
 
 target 'imcity' do
   config = use_native_modules!
@@ -28,6 +32,12 @@ target 'imcity' do
   pod 'GoogleUtilities/Environment', :modular_headers => true
   pod 'GoogleUtilities/UserDefaults', :modular_headers => true
   pod 'RecaptchaInterop', :modular_headers => true
+  # The same for Firebase's Swift pods (@react-native-firebase/auth).
+  pod 'FirebaseAuthInterop', :modular_headers => true
+  pod 'FirebaseAppCheckInterop', :modular_headers => true
+  pod 'FirebaseCoreExtension', :modular_headers => true
+  pod 'FirebaseCoreInternal', :modular_headers => true
+  pod 'FirebaseCore', :modular_headers => true
 
   post_install do |installer|
     react_native_post_install(

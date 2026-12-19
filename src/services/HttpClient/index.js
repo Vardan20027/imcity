@@ -27,7 +27,6 @@ const HttpClient = axios.create(requestConfig);
 
 const handleRequest = async config => {
   const token = await getAuthToken();
-  console.log(token, 'token:handleRequest');
   dispatch(
     dataAPIRequest({
       endpoint: `${config?.method} ${config?.url}`,
@@ -52,7 +51,6 @@ const handleRequest = async config => {
       config.headers.Authorization = `Bearer ${token}`;
     }
   }
-  console.log(config,"CONFIG")
 
   return config;
 };
@@ -68,7 +66,6 @@ const handleResponse = response => {
 };
 
 const handleError = async error => {
-  console.log(error, "Error:444");
   const status = error?.response?.status;
   const originalRequest = error?.config;
 
@@ -83,7 +80,7 @@ const handleError = async error => {
       await refreshToken();
       return HttpClient(originalRequest);
     } catch (tokenRefreshError) {
-      console.error('Token refresh error:', tokenRefreshError);
+      if (__DEV__) console.log('token refresh:', tokenRefreshError?.response?.status ?? tokenRefreshError?.message);
       if (isSessionExpired(tokenRefreshError)) {
         await signOut();
       }
@@ -105,7 +102,8 @@ const handleError = async error => {
       }),
     );
   }
-  console.log(status, 'error.response.status');
+  // Method, URL and status only: the request and reply can carry tokens.
+  if (__DEV__) console.log(`${originalRequest?.method} ${originalRequest?.url}: ${status}`);
 
   return Promise.reject(error);
 };

@@ -390,6 +390,10 @@ const styles = StyleSheet.create({
     width: normalize(24),
     height: normalize(24),
     borderRadius: normalize(12),
+    backgroundColor: '#E6E6E6',
+  },
+  memoryText: {
+    flex: 1,
   },
   memoryName: {
     fontFamily: Fonts.arm.medium,
@@ -462,6 +466,12 @@ const styles = StyleSheet.create({
     lineHeight: normalize(22),
     letterSpacing: 0.42,
     color: COLORS.black[50],
+  },
+  listCount: {
+    fontFamily: Fonts.arm.medium,
+    fontSize: normalize(14),
+    lineHeight: normalize(22),
+    color: '#8E8C8C',
   },
 });
 

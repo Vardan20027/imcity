@@ -115,7 +115,9 @@ export const mapGalleryPhoto = item => {
   if (!item || typeof item === 'number') return null;
   if (item.uri) return item;
   const source = remoteImage(
-    typeof item === 'string' ? item : item.url || item.image || item.path || item.photo,
+    typeof item === 'string'
+      ? item
+      : item.url || item.image || item.path || item.photo || item.original || item.thumbnail,
   );
   if (!source) return null;
   return item.id ? { ...source, id: item.id } : source;
@@ -137,7 +139,7 @@ export const mapPlace = payload => {
     handle: place.handle || (name ? `@${name}` : ''),
     description: place.description || place.about,
     caption: place.caption || place.category?.name || (typeof place.category === 'string' ? place.category : ''),
-    location: place.location || place.address || place.city?.name,
+    location: place.location || place.address || place.city_name || place.city?.name,
     phone: place.phone || place.phone_number,
     website: place.website || place.web,
     hours: place.hours || place.working_hours,

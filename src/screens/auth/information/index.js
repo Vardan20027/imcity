@@ -10,7 +10,6 @@ import { ICON_NAMES } from '../../../components/svgs/icon_names';
 import CalendarModal from "../../../components/calendar/calendarModal";
 import { getRegistration, setRegistration } from '../draft';
 import { replaceProfile } from '../../app/profile/data';
-import { setAuthenticated } from '../../../services/api/auth';
 import dispatch from '../../../utils/dispatch/dispatch';
 import { updateUserProfile } from '../../../state/user/operations/updateProfile';
 import { formatBirthday } from '../../../utils/birthday';
@@ -93,7 +92,8 @@ const InformationScreen = ({ navigation }) => {
       ...(cityId != null ? { city_id: cityId } : {}),
       ...(emotionIds.length ? { emotion_ids: emotionIds } : {}),
     })).catch(() => {});
-    setAuthenticated(true);
+    // Onboarding ends on Add friends, whose Continue opens the app.
+    navigation.navigate('AddFriend');
   };
 
   return (

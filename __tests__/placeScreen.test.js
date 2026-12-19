@@ -29,7 +29,8 @@ jest.mock('../src/screens/app/profile/icons', () => ({ SparkleIcon: () => null }
 jest.mock('../src/components/button', () => () => null);
 jest.mock('../src/locales/useT', () => ({ useT: () => text => text, useLanguage: () => 'hy' }));
 jest.mock('../src/state/api', () => ({
-  useGetPlaceDetailQuery: jest.fn(),
+  useGetPlaceQuery: jest.fn(),
+  useGetCategoriesQuery: jest.fn(() => ({ data: [] })),
   useGetEmotionsQuery: jest.fn(() => ({ data: [{ id: 2, icon: 'flame' }] })),
   useGetEmotionCountsQuery: jest.fn(() => ({ data: { 2: 5 } })),
   useGetPlaceGalleryQuery: jest.fn(() => ({ currentData: [], isSuccess: true })),
@@ -57,7 +58,7 @@ const render = async () => {
 beforeEach(() => useRoute.mockReturnValue({ params: { id: 12, name: 'From the list' } }));
 
 test('loading shows the name from the list and no samples', async () => {
-  api.useGetPlaceDetailQuery.mockReturnValue({ isFetching: true, currentData: undefined });
+  api.useGetPlaceQuery.mockReturnValue({ isFetching: true, currentData: undefined });
 
   const shown = texts(await render());
 
@@ -66,13 +67,25 @@ test('loading shows the name from the list and no samples', async () => {
 });
 
 test('an empty detail reply says "not found"', async () => {
-  api.useGetPlaceDetailQuery.mockReturnValue({ isSuccess: true, currentData: '' });
+  api.useGetPlaceQuery.mockReturnValue({ isSuccess: true, currentData: '' });
 
   expect(texts(await render())).toContain('Չի գտնվել');
 });
 
+test('a 404 says "not found", not "couldn\'t load"', async () => {
+  api.useGetPlaceQuery.mockReturnValue({
+    isError: true,
+    error: { status: 404, message: 'Place not found' },
+    currentData: undefined,
+  });
+
+  const shown = texts(await render());
+  expect(shown).toContain('Չի գտնվել');
+  expect(shown).not.toContain('Չհաջողվեց բեռնել');
+});
+
 test('a place shows its own data, its emotion totals and an empty gallery', async () => {
-  api.useGetPlaceDetailQuery.mockReturnValue({ isSuccess: true, currentData: place });
+  api.useGetPlaceQuery.mockReturnValue({ isSuccess: true, currentData: place });
 
   const shown = texts(await render());
 
@@ -81,7 +94,7 @@ test('a place shows its own data, its emotion totals and an empty gallery', asyn
 });
 
 test('the emotion totals open the count for each emotion', async () => {
-  api.useGetPlaceDetailQuery.mockReturnValue({ isSuccess: true, currentData: place });
+  api.useGetPlaceQuery.mockReturnValue({ isSuccess: true, currentData: place });
   const renderer = await render();
   expect(texts(renderer)).not.toContain('Էմոցիաներ');
 
@@ -93,4 +106,29 @@ test('the emotion totals open the count for each emotion', async () => {
   const shown = texts(renderer);
   expect(shown).toContain('Էմոցիաներ');
   expect(shown.filter(text => text === '5')).toHaveLength(2);
+});
+
+test('a gallery photo opens the full-screen viewer at that photo', async () => {
+  api.useGetPlaceQuery.mockReturnValue({ isSuccess: true, currentData: place });
+  api.useGetPlaceGalleryQuery.mockReturnValue({
+    isSuccess: true,
+    currentData: [
+      { id: 1, url: 'https://example.invalid/a.jpg' },
+      { id: 2, url: 'https://example.invalid/b.jpg' },
+    ],
+  });
+  const renderer = await render();
+  const { Modal } = require('react-native');
+  expect(renderer.root.findByType(Modal).props.visible).toBe(false);
+
+  await ReactTestRenderer.act(async () => {
+    renderer.root.findByProps({ testID: 'gallery-photo-1' }).props.onPress();
+  });
+  expect(renderer.root.findByType(Modal).props.visible).toBe(true);
+  expect(texts(renderer)).toContain('2 / 2');
+
+  await ReactTestRenderer.act(async () => {
+    renderer.root.findByProps({ testID: 'photo-viewer-close' }).props.onPress();
+  });
+  expect(renderer.root.findByType(Modal).props.visible).toBe(false);
 });

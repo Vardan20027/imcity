@@ -38,6 +38,7 @@ import { saveCreatedBusiness } from '../register/store';
 import { GALLERY } from '../register/data';
 import page from '../info/styles';
 import { useBusinessPage } from '../info/data';
+import { useT } from '../../../../locales/useT';
 
 const S = {
   HUB: 'Hub',
@@ -108,6 +109,7 @@ const leaveBusiness = navigation => {
 };
 
 const HubScreen = ({ navigation }) => {
+  const t = useT();
   const business = useBusinessPage();
   const open = name => navigation.getParent()?.navigate(name);
   return (
@@ -134,8 +136,8 @@ const HubScreen = ({ navigation }) => {
         activeOpacity={0.85}
         onPress={() => open('OwnerPromote')}
       >
-        <Text style={page.promoTitle}>Խթանել էջը</Text>
-        <Text style={page.promoBody}>Օգնեք ավելի շատ մարդկանց զգալ ձեր բիզնեսի մթնոլորտը</Text>
+        <Text style={page.promoTitle}>{t('Խթանել էջը')}</Text>
+        <Text style={page.promoBody}>{t('Օգնեք ավելի շատ մարդկանց զգալ ձեր բիզնեսի մթնոլորտը')}</Text>
         <View style={page.promoPrice}>
           <Text style={page.promoPriceText}>9,9$</Text>
         </View>
@@ -164,6 +166,7 @@ const HubScreen = ({ navigation }) => {
 };
 
 const CityScreen = ({ navigation }) => {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(prefs.city);
   const cities = CITIES.filter(item => item.toLowerCase().includes(query.trim().toLowerCase()));
@@ -181,7 +184,7 @@ const CityScreen = ({ navigation }) => {
               setSelected(item);
             }}
           >
-            <Text style={styles.selectLabel}>{item}</Text>
+            <Text style={styles.selectLabel}>{t(item)}</Text>
             {selected === item ? (
               <MIcon name={ICON_NAMES.CHECKMARK} width={normalize(18)} height={normalize(18)} />
             ) : (
@@ -241,29 +244,33 @@ const NotificationsScreen = ({ navigation }) => {
   );
 };
 
-const HelpScreen = ({ navigation }) => (
-  <Screen scroll>
-    <PageHeader title="Օգնություն" onBack={() => navigation.goBack()} />
-    <View style={styles.headerLine} />
-    <View style={[styles.form, styles.blockTopLg]}>
-      {HELP.map(item => (
-        <TouchableOpacity
-          key={item.key}
-          style={styles.helpCard}
-          onPress={() => navigation.navigate(item.route)}
-        >
-          <View style={styles.helpText}>
-            <Text style={styles.helpTitle}>{item.title}</Text>
-            <Text style={styles.helpSub}>{item.sub}</Text>
-          </View>
-          <ChevronRight />
-        </TouchableOpacity>
-      ))}
-    </View>
-  </Screen>
-);
+const HelpScreen = ({ navigation }) => {
+  const t = useT();
+  return (
+    <Screen scroll>
+      <PageHeader title="Օգնություն" onBack={() => navigation.goBack()} />
+      <View style={styles.headerLine} />
+      <View style={[styles.form, styles.blockTopLg]}>
+        {HELP.map(item => (
+          <TouchableOpacity
+            key={item.key}
+            style={styles.helpCard}
+            onPress={() => navigation.navigate(item.route)}
+          >
+            <View style={styles.helpText}>
+              <Text style={styles.helpTitle}>{t(item.title)}</Text>
+              <Text style={styles.helpSub}>{t(item.sub)}</Text>
+            </View>
+            <ChevronRight />
+          </TouchableOpacity>
+        ))}
+      </View>
+    </Screen>
+  );
+};
 
 const FaqScreen = ({ navigation }) => {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(null);
   const items = FAQS.filter(item => item.toLowerCase().includes(query.trim().toLowerCase()));
@@ -275,20 +282,20 @@ const FaqScreen = ({ navigation }) => {
         {items.map(item => (
           <View key={item}>
             <TouchableOpacity style={styles.faqRow} onPress={() => setOpen(open === item ? null : item)}>
-              <Text style={styles.faqQ}>{item}</Text>
+              <Text style={styles.faqQ}>{t(item)}</Text>
               <ChevronRight />
             </TouchableOpacity>
             {open === item ? (
               <Text style={styles.faqA}>
-                Բացեք համապատասխան բաժինը կարգավորումներից և հետևեք էկրանի քայլերին։ Եթե հարցը մնա, գրեք աջակցմանը։
+                {t('Բացեք համապատասխան բաժինը կարգավորումներից և հետևեք էկրանի քայլերին։ Եթե հարցը մնա, գրեք աջակցմանը։')}
               </Text>
             ) : null}
           </View>
         ))}
         <TouchableOpacity style={styles.helpCard} onPress={() => navigation.navigate(S.SUPPORT)}>
           <View style={styles.helpText}>
-            <Text style={styles.helpTitle}>Չգտա՞ք պատասխանը</Text>
-            <Text style={styles.helpSub}>Գրեք մեզ</Text>
+            <Text style={styles.helpTitle}>{t('Չգտա՞ք պատասխանը')}</Text>
+            <Text style={styles.helpSub}>{t('Գրեք մեզ')}</Text>
           </View>
           <ChevronRight />
         </TouchableOpacity>
@@ -298,6 +305,7 @@ const FaqScreen = ({ navigation }) => {
 };
 
 const ReportScreen = ({ navigation }) => {
+  const t = useT();
   const [text, setText] = useState('');
   const [images, setImages] = useState([]);
   const [done, setDone] = useState(false);
@@ -313,15 +321,15 @@ const ReportScreen = ({ navigation }) => {
       <PageHeader title="Հայտնել խնդրի մասին" onBack={() => navigation.goBack()} />
       <View style={styles.headerLine} />
       <View style={styles.form}>
-        <Text style={styles.bodyText}>Ներկայացրեք խնդիրը և մենք կփորձենք շտկել այն</Text>
-        <Text style={[styles.fieldLabel, styles.blockTopLg]}>Նկարագրեք խնդիրը</Text>
+        <Text style={styles.bodyText}>{t('Ներկայացրեք խնդիրը և մենք կփորձենք շտկել այն')}</Text>
+        <Text style={[styles.fieldLabel, styles.blockTopLg]}>{t('Նկարագրեք խնդիրը')}</Text>
         <TextInput value={text} onChangeText={setText} multiline style={styles.textArea} />
         <TouchableOpacity
           style={styles.addImage}
           onPress={() => setImages(list => [...list, GALLERY[list.length % GALLERY.length]])}
         >
           <ImageAddIcon />
-          <Text style={styles.addImageText}>Ավելացնել նկար</Text>
+          <Text style={styles.addImageText}>{t('Ավելացնել նկար')}</Text>
         </TouchableOpacity>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageRow}>
           {images.map((image, index) => (
@@ -394,27 +402,31 @@ const SupportScreen = ({ navigation }) => {
   );
 };
 
-const DeleteScreen = ({ navigation }) => (
-  <Screen
-    scroll
-    footer={
-      <View style={styles.footerBtn}>
-        <PrimaryButton label="Շարունակել" onPress={() => navigation.navigate(S.DELETE_PASSWORD)} />
+const DeleteScreen = ({ navigation }) => {
+  const t = useT();
+  return (
+    <Screen
+      scroll
+      footer={
+        <View style={styles.footerBtn}>
+          <PrimaryButton label="Շարունակել" onPress={() => navigation.navigate(S.DELETE_PASSWORD)} />
+        </View>
+      }
+    >
+      <PageHeader title="Ջնջել հաշիվը" onBack={() => navigation.goBack()} />
+      <View style={styles.centerBlock}>
+        <WarnCircleIcon />
+        <Text style={styles.centerTitle}>{t('Դուք պատրաստվում եք ջնջել ձեր հաշիվը')}</Text>
+        <Text style={styles.centerBody}>
+          {t('30 օրվա ընթացքում ակտիվության բացակայության դեպքում ձեր հաշիվը կջնջվի մշտապես')}
+        </Text>
       </View>
-    }
-  >
-    <PageHeader title="Ջնջել հաշիվը" onBack={() => navigation.goBack()} />
-    <View style={styles.centerBlock}>
-      <WarnCircleIcon />
-      <Text style={styles.centerTitle}>Դուք պատրաստվում եք ջնջել ձեր հաշիվը</Text>
-      <Text style={styles.centerBody}>
-        30 օրվա ընթացքում ակտիվության բացակայության դեպքում ձեր հաշիվը կջնջվի մշտապես
-      </Text>
-    </View>
-  </Screen>
-);
+    </Screen>
+  );
+};
 
 const DeletePasswordScreen = ({ navigation }) => {
+  const t = useT();
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   return (
@@ -433,7 +445,7 @@ const DeletePasswordScreen = ({ navigation }) => {
       <PageHeader title="Հաստատել գործողությունը" onBack={() => navigation.goBack()} />
       <View style={styles.form}>
         <Text style={[styles.bodyText, styles.spacedBottom]}>
-          Մուտքագրեք ձեր գաղտնաբառը, որպեսզի հաստատեք հաշվի ջնջումը
+          {t('Մուտքագրեք ձեր գաղտնաբառը, որպեսզի հաստատեք հաշվի ջնջումը')}
         </Text>
         <Field
           value={password}
@@ -450,42 +462,48 @@ const DeletePasswordScreen = ({ navigation }) => {
   );
 };
 
-const DeleteFinalScreen = ({ navigation }) => (
-  <Screen
-    scroll
-    footer={
-      <View style={styles.footerBtn}>
-        <PrimaryButton label="Ջնջել" onPress={() => navigation.navigate(S.DELETE_DONE)} />
+const DeleteFinalScreen = ({ navigation }) => {
+  const t = useT();
+  return (
+    <Screen
+      scroll
+      footer={
+        <View style={styles.footerBtn}>
+          <PrimaryButton label="Ջնջել" onPress={() => navigation.navigate(S.DELETE_DONE)} />
+        </View>
+      }
+    >
+      <PageHeader title="Վերջին հաստատում" onBack={() => navigation.goBack()} />
+      <View style={styles.headerLine} />
+      <View style={styles.form}>
+        <Text style={styles.bodyText}>
+          {t('Վստահ եք, որ ցանկանում եք ջնջել ձեր բիզնես էջը? Ձեր տվյալները հնարավոր չի լինի վերականգնել:')}
+        </Text>
       </View>
-    }
-  >
-    <PageHeader title="Վերջին հաստատում" onBack={() => navigation.goBack()} />
-    <View style={styles.headerLine} />
-    <View style={styles.form}>
-      <Text style={styles.bodyText}>
-        Վստահ եք, որ ցանկանում եք ջնջել ձեր բիզնես էջը? Ձեր տվյալները հնարավոր չի լինի վերականգնել:
-      </Text>
-    </View>
-  </Screen>
-);
+    </Screen>
+  );
+};
 
-const DeleteDoneScreen = ({ navigation }) => (
-  <Screen
-    scroll
-    footer={
-      <View style={styles.footerBtn}>
-        <PrimaryButton label="Լավ" onPress={() => leaveBusiness(navigation)} />
+const DeleteDoneScreen = ({ navigation }) => {
+  const t = useT();
+  return (
+    <Screen
+      scroll
+      footer={
+        <View style={styles.footerBtn}>
+          <PrimaryButton label="Լավ" onPress={() => leaveBusiness(navigation)} />
+        </View>
+      }
+    >
+      <PageHeader title="Վերջին հաստատում" onBack={() => leaveBusiness(navigation)} />
+      <View style={styles.headerLine} />
+      <View style={styles.centerBlock}>
+        <CheckCircleIcon />
+        <Text style={styles.centerTitle}>{t('Ձեր հաշիվը հաջողությամբ ջնջվեց')}</Text>
       </View>
-    }
-  >
-    <PageHeader title="Վերջին հաստատում" onBack={() => leaveBusiness(navigation)} />
-    <View style={styles.headerLine} />
-    <View style={styles.centerBlock}>
-      <CheckCircleIcon />
-      <Text style={styles.centerTitle}>Ձեր հաշիվը հաջողությամբ ջնջվեց</Text>
-    </View>
-  </Screen>
-);
+    </Screen>
+  );
+};
 
 const Stack = createNativeStackNavigator();
 

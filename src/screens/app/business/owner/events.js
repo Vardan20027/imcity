@@ -49,6 +49,7 @@ const emotionStyle = (on, color) => [
 ];
 
 const LocalEventPane = ({ navigation }) => {
+  const t = useT();
   const events = useOwnerEvents();
   return (
     <View>
@@ -56,7 +57,7 @@ const LocalEventPane = ({ navigation }) => {
         style={styles.addBtn}
         onPress={() => navigation.navigate('OwnerEventForm')}
       >
-        <Text style={styles.addBtnText}>Ավելացնել միջոցառում</Text>
+        <Text style={styles.addBtnText}>{t('Ավելացնել միջոցառում')}</Text>
       </TouchableOpacity>
       {events.map(item => (
         <TouchableOpacity
@@ -75,12 +76,13 @@ const LocalEventPane = ({ navigation }) => {
           </View>
         </TouchableOpacity>
       ))}
-      {!events.length ? <Text style={styles.hint}>Միջոցառումներ դեռ չկան</Text> : null}
+      {!events.length ? <Text style={styles.hint}>{t('Միջոցառումներ դեռ չկան')}</Text> : null}
     </View>
   );
 };
 
 const LocalEventForm = ({ navigation, route }) => {
+  const t = useT();
   const events = useOwnerEvents();
   const current = events.find(item => item.id === route.params?.id);
   const [cover, setCover] = useState(current?.cover || null);
@@ -137,7 +139,7 @@ const LocalEventForm = ({ navigation, route }) => {
           {cover ? <Image source={cover} style={styles.heroFill} /> : <Text style={styles.plus}>+</Text>}
         </TouchableOpacity>
         <View style={styles.block}>
-          <Text style={styles.label}>Էմոցիա</Text>
+          <Text style={styles.label}>{t('Էմոցիա')}</Text>
           <View style={styles.emotions}>
             {EMOTIONS.map(item => {
               const on = picked.has(item.id);
@@ -159,9 +161,9 @@ const LocalEventForm = ({ navigation, route }) => {
           <RegField label="Գին" value={price} onChangeText={setPrice} />
           <TouchableOpacity style={styles.map} onPress={() => setLocation('Երևան')}>
             <PinIcon />
-            <Text style={styles.hint}>{location || 'Նշեք վայրը'}</Text>
+            <Text style={styles.hint}>{location || t('Նշեք վայրը')}</Text>
           </TouchableOpacity>
-          <Text style={styles.label}>Նկարագրություն</Text>
+          <Text style={styles.label}>{t('Նկարագրություն')}</Text>
           <View style={styles.area}>
             <TextInput
               value={description}
@@ -178,6 +180,7 @@ const LocalEventForm = ({ navigation, route }) => {
 };
 
 const LocalEventDetail = ({ navigation, route }) => {
+  const t = useT();
   const events = useOwnerEvents();
   const event = events.find(item => item.id === route.params?.id);
   const [menu, setMenu] = useState(false);
@@ -228,7 +231,7 @@ const LocalEventDetail = ({ navigation, route }) => {
           ) : null}
           <Text style={styles.price}>{event.price}</Text>
           <TouchableOpacity onPress={() => navigation.navigate('OwnerParticipants', { count: event.joined })}>
-            <Text style={styles.label}>Մասնակիցներ {event.joined}</Text>
+            <Text style={styles.label}>{t('Մասնակիցներ')} {event.joined}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -260,7 +263,7 @@ const LocalEventDetail = ({ navigation, route }) => {
         />
       </BottomSheet>
       <BottomSheet visible={confirm} onClose={() => setConfirm(false)}>
-        <Text style={styles.sheetText}>Ջնջե՞լ իրադարձությունը: Այս գործողությունը հնարավոր չի լինի հետարկել:</Text>
+        <Text style={styles.sheetText}>{t('Ջնջե՞լ իրադարձությունը: Այս գործողությունը հնարավոր չի լինի հետարկել:')}</Text>
         <View style={styles.gap} />
         <PrimaryButton label="Ջնջել" onPress={remove} />
       </BottomSheet>
@@ -269,6 +272,7 @@ const LocalEventDetail = ({ navigation, route }) => {
 };
 
 const LocalEventStats = ({ navigation, route }) => {
+  const t = useT();
   const events = useOwnerEvents();
   const event = events.find(item => item.id === route.params?.id);
   return (
@@ -277,15 +281,15 @@ const LocalEventStats = ({ navigation, route }) => {
       <ScrollView contentContainerStyle={styles.pad}>
         {event?.cover ? <Image source={event.cover} style={styles.cover} /> : <View style={styles.cover} />}
         <View style={styles.statLine}>
-          <Text style={styles.label}>Մասնակիցներ</Text>
+          <Text style={styles.label}>{t('Մասնակիցներ')}</Text>
           <Text style={styles.value}>{event?.joined || '0'}</Text>
         </View>
         <View style={styles.statLine}>
-          <Text style={styles.label}>Էմոցիաներ</Text>
+          <Text style={styles.label}>{t('Էմոցիաներ')}</Text>
           <Text style={styles.value}>{event?.emotions?.length || 0}</Text>
         </View>
         <View style={styles.statLine}>
-          <Text style={styles.label}>Գին</Text>
+          <Text style={styles.label}>{t('Գին')}</Text>
           <Text style={styles.value}>{event?.price || '—'}</Text>
         </View>
       </ScrollView>
@@ -294,11 +298,12 @@ const LocalEventStats = ({ navigation, route }) => {
 };
 
 const LocalParticipants = ({ navigation, route }) => {
+  const t = useT();
   const count = route.params?.count || '0';
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <PageHeader title="Մասնակիցներ" onBack={() => navigation.goBack()} />
-      <Text style={[styles.hint, styles.pad]}>{count} մասնակից</Text>
+      <Text style={[styles.hint, styles.pad]}>{count} {t('մասնակից')}</Text>
       <ScrollView contentContainerStyle={styles.pad}>
         {NAMES.map((name, index) => (
           <View key={name} style={styles.statLine}>
@@ -333,6 +338,7 @@ const cardOf = (event, lang) => ({
 });
 
 const ServerEventPane = ({ navigation, placeId }) => {
+  const t = useT();
   const lang = useLanguage();
   const list = usePlaceEvents(placeId, true);
   const events = useMemo(
@@ -343,7 +349,7 @@ const ServerEventPane = ({ navigation, placeId }) => {
   return (
     <View>
       <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('OwnerEventForm', { placeId })}>
-        <Text style={styles.addBtnText}>Ավելացնել միջոցառում</Text>
+        <Text style={styles.addBtnText}>{t('Ավելացնել միջոցառում')}</Text>
       </TouchableOpacity>
       {events.map(item => (
         <TouchableOpacity
@@ -362,7 +368,7 @@ const ServerEventPane = ({ navigation, placeId }) => {
       ))}
       {!events.length && (state.loading || state.error) ? <LoadState {...state} /> : null}
       {!events.length && !state.loading && !state.error ? (
-        <Text style={styles.hint}>Միջոցառումներ դեռ չկան</Text>
+        <Text style={styles.hint}>{t('Միջոցառումներ դեռ չկան')}</Text>
       ) : null}
     </View>
   );
@@ -458,7 +464,7 @@ const ServerEventForm = ({ navigation, route }) => {
           {/* emotion_ids go only on create: the update DTO has none. */}
           {current ? null : (
             <>
-              <Text style={styles.label}>Էմոցիա</Text>
+              <Text style={styles.label}>{t('Էմոցիա')}</Text>
               <View style={styles.emotions}>
                 {choices.list.map(item => {
                   const on = picked.has(item.id);
@@ -486,7 +492,7 @@ const ServerEventForm = ({ navigation, route }) => {
           <RegField label="Ժամ" value={`${start} - ${end}`} onPress={() => setTimeOpen(true)} />
           <RegField label="Գին" value={price} onChangeText={setPrice} keyboardType="numeric" />
           <RegField label="Հասցե" value={address} onChangeText={setAddress} />
-          <Text style={styles.label}>Նկարագրություն</Text>
+          <Text style={styles.label}>{t('Նկարագրություն')}</Text>
           <View style={styles.area}>
             <TextInput value={description} onChangeText={setDescription} multiline style={styles.areaInput} />
           </View>
@@ -525,6 +531,7 @@ const useGoingTotal = eventId => {
 };
 
 const ServerEventDetail = ({ navigation, route }) => {
+  const t = useT();
   const { apiId, placeId, card } = route.params;
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -566,7 +573,7 @@ const ServerEventDetail = ({ navigation, route }) => {
           ) : null}
           {card?.price ? <Text style={styles.price}>{card.price}</Text> : null}
           <TouchableOpacity onPress={() => navigation.navigate('OwnerParticipants', { eventId: apiId })}>
-            <Text style={styles.label}>{['Մասնակիցներ', going].filter(value => value != null).join(' ')}</Text>
+            <Text style={styles.label}>{[t('Մասնակիցներ'), going].filter(value => value != null).join(' ')}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -590,7 +597,7 @@ const ServerEventDetail = ({ navigation, route }) => {
         />
       </BottomSheet>
       <BottomSheet visible={confirm} onClose={() => setConfirm(false)}>
-        <Text style={styles.sheetText}>Ջնջե՞լ իրադարձությունը: Այս գործողությունը հնարավոր չի լինի հետարկել:</Text>
+        <Text style={styles.sheetText}>{t('Ջնջե՞լ իրադարձությունը: Այս գործողությունը հնարավոր չի լինի հետարկել:')}</Text>
         <View style={styles.gap} />
         <SaveError error={remove.error} />
         <PrimaryButton
@@ -610,6 +617,7 @@ const ServerEventDetail = ({ navigation, route }) => {
 
 // Who is going, from /events/{id}/goings: each row's user (or the row).
 const ServerParticipants = ({ navigation, route }) => {
+  const t = useT();
   const { eventId } = route.params;
   const list = usePagedList(useGetEventGoingsInfiniteQuery, { eventId }, {});
   const people = useMemo(
@@ -621,7 +629,7 @@ const ServerParticipants = ({ navigation, route }) => {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <PageHeader title="Մասնակիցներ" onBack={() => navigation.goBack()} />
-      {total != null ? <Text style={[styles.hint, styles.pad]}>{total} մասնակից</Text> : null}
+      {total != null ? <Text style={[styles.hint, styles.pad]}>{total} {t('մասնակից')}</Text> : null}
       <ScrollView
         contentContainerStyle={styles.pad}
         onScroll={event => nearEnd(event) && list.loadMore()}

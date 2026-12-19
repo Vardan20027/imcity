@@ -10,6 +10,7 @@ import CalendarModal from '../../../../components/calendar/calendarModal';
 import { useCreatedBusiness } from '../register/store';
 import { useOwnerEvents } from './store';
 import styles from './styles';
+import { useT } from '../../../../locales/useT';
 
 const PERIODS = ['7 օր', '28 օր', '3 ամիս', '12 ամիս'];
 const TABS = [
@@ -122,6 +123,7 @@ const HoursChart = () => {
 };
 
 export const AnalyticsScreen = ({ navigation }) => {
+  const t = useT();
   const created = useCreatedBusiness();
   const events = useOwnerEvents();
   const live = !created;
@@ -136,7 +138,7 @@ export const AnalyticsScreen = ({ navigation }) => {
       <ScrollView contentContainerStyle={styles.pad}>
         <View style={styles.analyticsTools}>
           <TouchableOpacity style={styles.periodBtn} onPress={() => setPeriodOpen(value => !value)}>
-            <Text style={styles.periodText}>{period}</Text>
+            <Text style={styles.periodText}>{t(period)}</Text>
             <Text style={styles.periodCaret}>▾</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.calendarBtn} onPress={() => setCalendar(true)}>
@@ -154,7 +156,7 @@ export const AnalyticsScreen = ({ navigation }) => {
                   setPeriodOpen(false);
                 }}
               >
-                <Text style={styles.periodText}>{item}</Text>
+                <Text style={styles.periodText}>{t(item)}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -164,7 +166,7 @@ export const AnalyticsScreen = ({ navigation }) => {
             const on = item.id === tab;
             return (
               <TouchableOpacity key={item.id} onPress={() => setTab(item.id)} style={styles.analyticsTab}>
-                <Text style={[styles.analyticsTabText, on && styles.analyticsTabTextOn]}>{item.label}</Text>
+                <Text style={[styles.analyticsTabText, on && styles.analyticsTabTextOn]}>{t(item.label)}</Text>
                 {on ? <View style={styles.analyticsTabLine} /> : null}
               </TouchableOpacity>
             );
@@ -173,8 +175,8 @@ export const AnalyticsScreen = ({ navigation }) => {
 
         {tab === 'emotions' ? (
           <>
-            <Text style={styles.section}>Էմոցիաներ</Text>
-            <Donut total="5360" caption={live ? 'Միջոցառումներ 42%' : 'Միջոցառումներ 0%'} live={live} />
+            <Text style={styles.section}>{t('Էմոցիաներ')}</Text>
+            <Donut total="5360" caption={`${t('Միջոցառումներ')} ${live ? '42%' : '0%'}`} live={live} />
             <View style={styles.legend}>
               {EMOTIONS.map((item, index) => (
                 <View key={item.id} style={styles.legendItem}>
@@ -195,16 +197,16 @@ export const AnalyticsScreen = ({ navigation }) => {
             </View>
             {VISITORS.map(item => (
               <View key={item.label} style={styles.statLine}>
-                <Text style={[styles.label, { color: item.tint }]}>{item.label}</Text>
+                <Text style={[styles.label, { color: item.tint }]}>{t(item.label)}</Text>
                 <Text style={styles.mutedValue}>
                   {showNum(live, item.value)} <Text style={styles.share}>{live ? item.share : '(0%)'}</Text>
                 </Text>
               </View>
             ))}
-            <Text style={styles.section}>Ակտիվության ժամեր</Text>
+            <Text style={styles.section}>{t('Ակտիվության ժամեր')}</Text>
             <HoursChart />
             <View style={styles.repeatRow}>
-              <Text style={styles.section}>Կրկնակի այցեր</Text>
+              <Text style={styles.section}>{t('Կրկնակի այցեր')}</Text>
               <View style={styles.repeatPill}>
                 <Text style={styles.repeatValue}>{showNum(live, '168')}</Text>
                 <Text style={styles.repeatDelta}>{live ? '+25%' : '0%'}</Text>
@@ -224,7 +226,7 @@ export const AnalyticsScreen = ({ navigation }) => {
 
         {tab === 'reach' ? (
           <>
-            <Text style={styles.section}>Տեսանելիություն</Text>
+            <Text style={styles.section}>{t('Տեսանելիություն')}</Text>
             <View style={styles.chart}>
               {HEIGHTS.map((height, index) => (
                 <View key={DAYS[index]} style={[styles.bar, { height: normalize(live ? height : 8) }]} />
@@ -245,7 +247,7 @@ export const AnalyticsScreen = ({ navigation }) => {
 
         {tab === 'events' ? (
           <>
-            <Text style={styles.section}>Միջոցառումներ</Text>
+            <Text style={styles.section}>{t('Միջոցառումներ')}</Text>
             {events.length ? (
               events.map(event => (
                 <View key={event.id} style={styles.statLine}>
@@ -254,14 +256,14 @@ export const AnalyticsScreen = ({ navigation }) => {
                 </View>
               ))
             ) : (
-              <Text style={styles.hint}>Միջոցառումներ դեռ չկան</Text>
+              <Text style={styles.hint}>{t('Միջոցառումներ դեռ չկան')}</Text>
             )}
           </>
         ) : null}
 
         {tab === 'audience' ? (
           <>
-            <Text style={styles.section}>Սեռ</Text>
+            <Text style={styles.section}>{t('Սեռ')}</Text>
             <View style={styles.gender}>
               {live ? (
                 <>
@@ -274,21 +276,21 @@ export const AnalyticsScreen = ({ navigation }) => {
               )}
             </View>
             <View style={styles.statLine}>
-              <Text style={styles.label}>Իգական</Text>
+              <Text style={styles.label}>{t('Իգական')}</Text>
               <Text style={styles.value}>{live ? '62%' : '0%'}</Text>
             </View>
             <View style={styles.statLine}>
-              <Text style={styles.label}>Արական</Text>
+              <Text style={styles.label}>{t('Արական')}</Text>
               <Text style={styles.value}>{live ? '35%' : '0%'}</Text>
             </View>
             <View style={styles.statLine}>
-              <Text style={styles.label}>Այլ</Text>
+              <Text style={styles.label}>{t('Այլ')}</Text>
               <Text style={styles.value}>{live ? '3%' : '0%'}</Text>
             </View>
-            <Text style={styles.section}>Քաղաքներ</Text>
+            <Text style={styles.section}>{t('Քաղաքներ')}</Text>
             {CITIES.map(city => (
               <View key={city.name} style={styles.statLine}>
-                <Text style={styles.label}>{city.name}</Text>
+                <Text style={styles.label}>{t(city.name)}</Text>
                 <Text style={styles.value}>{live ? city.value : '0%'}</Text>
               </View>
             ))}

@@ -261,12 +261,15 @@ export const BottomSheet = ({ visible, onClose, children, style }) => {
   );
 };
 
-export const SheetAction = ({ icon, label, danger, onPress }) => (
-  <TouchableOpacity style={styles.sheetAction} onPress={onPress} activeOpacity={0.7}>
-    {icon}
-    <Text style={[styles.sheetLabel, danger && styles.danger]}>{label}</Text>
-  </TouchableOpacity>
-);
+export const SheetAction = ({ icon, label, danger, onPress }) => {
+  const t = useT();
+  return (
+    <TouchableOpacity style={styles.sheetAction} onPress={onPress} activeOpacity={0.7}>
+      {icon}
+      <Text style={[styles.sheetLabel, danger && styles.danger]}>{t(label)}</Text>
+    </TouchableOpacity>
+  );
+};
 
 export const SuccessModal = ({ visible, title, message, onClose }) => {
   const t = useT();

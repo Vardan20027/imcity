@@ -197,9 +197,14 @@ describe('composing the home feed', () => {
     expect(nextList({ events })).toBe('places');
   });
 
-  test('a search shows places only', () => {
+  test('a search shows matching events, then places', () => {
     const events = list([event], { hasNextPage: true });
-    expect(ids(composeFeed({ search: 'arm', events, places: list([place]) }))).toEqual(['place-12']);
-    expect(nextList({ search: 'arm', events })).toBe('places');
+    expect(ids(composeFeed({ search: 'arm', events, places: list([place]) }))).toEqual(['event-7']);
+    expect(nextList({ search: 'arm', events })).toBe('events');
+    const done = list([event]);
+    expect(ids(composeFeed({ search: 'arm', events: done, places: list([place]) }))).toEqual([
+      'event-7',
+      'place-12',
+    ]);
   });
 });

@@ -23,8 +23,8 @@ const styles = StyleSheet.create({
       fontWeight: '600',
     },
     image: {
-      maxWidth: normalize(48),
-      maxHeight: normalize(48),
+      width: normalize(48),
+      height: normalize(48),
       borderRadius: normalize(24),
     },
     friend_container: {
@@ -34,11 +34,27 @@ const styles = StyleSheet.create({
       marginBottom: normalize(24),
     },
     friend_info_container: {
+      flex: 1,
       flexDirection: 'row',
+      alignItems: 'center',
     },
-    emotions: {
-      flexDirection: 'row',
-      marginBottom: normalize(8),
+    imageEmpty: {
+      width: normalize(48),
+      height: normalize(48),
+      backgroundColor: COLORS.buttonDisabled,
+    },
+    person_text: {
+      flex: 1,
+      marginLeft: normalize(10),
+      marginRight: normalize(8),
+    },
+    handle: {
+      marginTop: normalize(2),
+      fontSize: normalize(12),
+      color: COLORS.textSecondary,
+    },
+    plus_busy: {
+      opacity: 0.5,
     },
     plus_container: {
       width: normalize(32),

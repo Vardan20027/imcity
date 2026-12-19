@@ -50,25 +50,28 @@ import { useT } from '../../../../locales/useT';
 
 const patchList = (list, index, next) => list.map((item, itemIndex) => (itemIndex === index ? next : item));
 
-export const IntroScreen = ({ navigation }) => (
-  <RegScreen
-    header={<RegHeader title="Ստեղծել բիզնես էջ" onBack={() => navigation.goBack()} />}
-    label="Սկսել"
-    onPress={() => navigation.navigate(REG.BASICS)}
-  >
-    <View style={styles.art} />
-    <View style={styles.benefits}>
-      {BENEFITS.map(item => (
-        <View key={item.id} style={styles.benefit}>
-          <View style={styles.benefitIcon}>
-            <BenefitIcon id={item.id} />
+export const IntroScreen = ({ navigation }) => {
+  const t = useT();
+  return (
+    <RegScreen
+      header={<RegHeader title="Ստեղծել բիզնես էջ" onBack={() => navigation.goBack()} />}
+      label="Սկսել"
+      onPress={() => navigation.navigate(REG.BASICS)}
+    >
+      <View style={styles.art} />
+      <View style={styles.benefits}>
+        {BENEFITS.map(item => (
+          <View key={item.id} style={styles.benefit}>
+            <View style={styles.benefitIcon}>
+              <BenefitIcon id={item.id} />
+            </View>
+            <Text style={styles.benefitText}>{t(item.text)}</Text>
           </View>
-          <Text style={styles.benefitText}>{item.text}</Text>
-        </View>
-      ))}
-    </View>
-  </RegScreen>
-);
+        ))}
+      </View>
+    </RegScreen>
+  );
+};
 
 export const BasicsScreen = ({ navigation }) => {
   const t = useT();
@@ -98,7 +101,7 @@ export const BasicsScreen = ({ navigation }) => {
         navigation.navigate(REG.CONTACT);
       }}
     >
-      <Text style={styles.title}>Հիմնական տեղեկություններ</Text>
+      <Text style={styles.title}>{t('Հիմնական տեղեկություններ')}</Text>
       <LogoPicker
         source={imageSource(draft.logo)}
         onPress={async () => {
@@ -114,12 +117,12 @@ export const BasicsScreen = ({ navigation }) => {
         label="Բիզնեսի անուն"
         value={draft.name}
         onChangeText={name => update({ name })}
-        placeholder="Անուն"
+        placeholder="Անվանում"
         autoCapitalize="words"
       />
       <RegField
         label="Կատեգորիա"
-        value={draft.category}
+        value={t(draft.category)}
         placeholder="Ընտրել"
         onPress={() => setCategoryOpen(true)}
         right={
@@ -129,7 +132,7 @@ export const BasicsScreen = ({ navigation }) => {
       {subCategories.length ? (
         <RegField
           label="Ենթակատեգորիա"
-          value={draft.subCategory}
+          value={t(draft.subCategory)}
           placeholder="Ընտրել"
           onPress={() => setSubOpen(true)}
           right={
@@ -195,6 +198,7 @@ export const BasicsScreen = ({ navigation }) => {
 };
 
 export const ContactScreen = ({ navigation }) => {
+  const t = useT();
   const { draft, update } = useReg();
   const [openDays, setOpenDays] = useState(null);
   const [openTime, setOpenTime] = useState(null);
@@ -214,7 +218,7 @@ export const ContactScreen = ({ navigation }) => {
       disabled={!ready}
       onPress={() => navigation.navigate(REG.PHOTOS)}
     >
-      <Text style={styles.title}>Կապ և աշխատաժամեր</Text>
+      <Text style={styles.title}>{t('Կապ և աշխատաժամեր')}</Text>
       <RegField
         label="Հեռախոսահամար"
         value={draft.phone}
@@ -249,7 +253,7 @@ export const ContactScreen = ({ navigation }) => {
           }
         />
       ))}
-      <Text style={styles.hoursHead}>Աշխատաժամեր</Text>
+      <Text style={styles.hoursHead}>{t('Աշխատաժամեր')}</Text>
       {draft.schedules.map((row, index) => (
         <View key={`hours-${index}`} style={styles.hourRow}>
           <View style={styles.hourLine}>
@@ -303,6 +307,7 @@ export const ContactScreen = ({ navigation }) => {
 };
 
 const PhotoTile = ({ source, onPress, onRemove, add }) => {
+  const t = useT();
   const Shell = onPress ? TouchableOpacity : View;
   const pressable = onPress ? { activeOpacity: 0.85, onPress } : null;
   return (
@@ -311,7 +316,7 @@ const PhotoTile = ({ source, onPress, onRemove, add }) => {
       {add ? (
         <>
           <CenterCamera />
-          <Text style={styles.addLabel}>Ավելացնել</Text>
+          <Text style={styles.addLabel}>{t('Ավելացնել')}</Text>
         </>
       ) : null}
       {onRemove ? (
@@ -324,6 +329,7 @@ const PhotoTile = ({ source, onPress, onRemove, add }) => {
 };
 
 export const PhotosScreen = ({ navigation }) => {
+  const t = useT();
   const { draft, update } = useReg();
 
   const pickPhoto = pickImage;
@@ -344,7 +350,7 @@ export const PhotosScreen = ({ navigation }) => {
       disabled={!draft.cover?.uri}
       onPress={() => navigation.navigate(REG.PREVIEW)}
     >
-      <Text style={styles.title}>Գլխավոր լուսանկար կամ տեսանյութ</Text>
+      <Text style={styles.title}>{t('Գլխավոր լուսանկար կամ տեսանյութ')}</Text>
       <TouchableOpacity
         style={styles.cover}
         activeOpacity={0.85}
@@ -359,7 +365,7 @@ export const PhotosScreen = ({ navigation }) => {
       >
         {draft.cover ? <Image source={imageSource(draft.cover)} style={styles.coverImage} /> : <CenterCamera />}
       </TouchableOpacity>
-      <Text style={styles.blockTitle}>Լուսանկարներ</Text>
+      <Text style={styles.blockTitle}>{t('Լուսանկարներ')}</Text>
       <View style={styles.grid}>
         <PhotoTile add onPress={addPhoto} />
         {draft.photos.map((image, index) => (
@@ -464,6 +470,7 @@ const useCreateBusiness = () => {
 };
 
 export const PreviewScreen = ({ navigation }) => {
+  const t = useT();
   const { draft } = useReg();
   const { submit, busy, error } = useCreateBusiness();
   const handle = withHandle(draft.handle, draft.name);
@@ -481,13 +488,13 @@ export const PreviewScreen = ({ navigation }) => {
         if (await submit()) navigation.navigate(REG.SUCCESS);
       }}
     >
-      <Text style={styles.title}>Նախադիտում</Text>
+      <Text style={styles.title}>{t('Նախադիտում')}</Text>
       <View style={styles.previewLogo}>
         {draft.logo ? <Image source={imageSource(draft.logo)} style={styles.logoImage} /> : <Text style={styles.logoWord}>Logo</Text>}
       </View>
       <Text style={styles.previewName}>{draft.name}</Text>
       {handle ? <Text style={styles.previewHandle}>{handle}</Text> : null}
-      {draft.category ? <Text style={styles.previewCategory}>{draft.category}</Text> : null}
+      {draft.category ? <Text style={styles.previewCategory}>{t(draft.category)}</Text> : null}
         {draft.cover ? (
         <View style={styles.previewCover}>
           <Image source={imageSource(draft.cover)} style={styles.coverImage} />
@@ -519,6 +526,7 @@ const SuccessMark = () => (
 );
 
 export const SuccessScreen = ({ navigation }) => {
+  const t = useT();
   // The place was created on the Preview step; this only opens its page.
   const finish = () => {
     const root = navigation.getParent();
@@ -546,8 +554,8 @@ export const SuccessScreen = ({ navigation }) => {
     >
       <View style={styles.successBody}>
         <SuccessMark />
-        <Text style={styles.successTitle}>Բիզնես էջը հաջողությամբ ստեղծվեց</Text>
-        <Text style={styles.successCopy}>Ձեր էջն այժմ ակտիվ է և տեսանելի հավելվածում</Text>
+        <Text style={styles.successTitle}>{t('Բիզնես էջը հաջողությամբ ստեղծվեց')}</Text>
+        <Text style={styles.successCopy}>{t('Ձեր էջն այժմ ակտիվ է և տեսանելի հավելվածում')}</Text>
       </View>
     </RegScreen>
   );

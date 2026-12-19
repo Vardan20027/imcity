@@ -10,13 +10,23 @@ import {
   PageHeader,
   SearchField,
   ServiceIcon,
+  matchesEmotions,
   useEmotionFilter,
 } from './parts';
+import { useCity } from '../../../state/city';
+import { mapPlace } from '../../../state/api/content';
 import { openBusiness } from './attractions';
-import { GRID_BY_KEY, HOTELS } from './data';
-import { searchParam, useGetPlacesInfiniteQuery } from '../../../state/api';
+import { GRID_BY_KEY, HOTELS, SERVICE_CATEGORIES, SHOPS } from './data';
+import {
+  emotionParam,
+  searchParam,
+  useGetCategoriesQuery,
+  useGetPlacesInfiniteQuery,
+  useGetSubCategoriesQuery,
+} from '../../../state/api';
+import { subCategoryRows } from './subCategories';
 import { USE_MOCKS } from '../../../state/api/mocks';
-import { nearEnd, useDebounced, usePagedList } from '../../../state/api/paging';
+import { nearEnd, useDebounced, useLoadPastFilter, usePagedList } from '../../../state/api/paging';
 import { nameOf, numericId, remoteImage } from '../../../state/reads/shape';
 import { useFollow } from '../../../state/api/useActions';
 import LoadState, { loadProps } from '../../../components/loadState';
@@ -24,6 +34,8 @@ import { useT } from '../../../locales/useT';
 import styles from './styles';
 
 const EMPTY_TITLE = 'Առայժմ տվյալներ չկան';
+// A search (or a filter) that finds nothing says so, as on Home.
+export const NO_RESULTS = 'Արդյունք չկա';
 
 const PlaceCard = ({ item, onPress }) => {
   // Server places follow on the server; sample places (mock mode) only flip.
@@ -49,7 +61,7 @@ const PlaceCard = ({ item, onPress }) => {
         </TouchableOpacity>
       </View>
       <View style={styles.placeMeta}>
-        <EmotionMarks size={12} />
+        <EmotionMarks ids={serverId ? item.emotions || [] : undefined} size={12} />
         <EmotionButton compact />
       </View>
       <View style={styles.placeAuthor}>
@@ -73,32 +85,49 @@ export const PlaceGridScreen = () => {
   // Under 3 characters the server answers 400, so the list stays unfiltered.
   const search = searchParam(useDebounced(query));
   const { selectedIds, toggle } = useEmotionFilter();
-  // The server filters by category and search. Lists opened without an id
-  // (the sample shop and service lists) have nothing to ask it for.
+  const city = useCity();
+  // The server filters by category, city, search and emotion (the chips
+  // also filter what has loaded, so a card never shows past its chip). Lists
+  // opened without an id (mock mode's samples) have nothing to ask it for.
   const places = usePagedList(
     useGetPlacesInfiniteQuery,
-    { category_id: categoryId, sub_category_id: subCategoryId, search },
+    {
+      category_id: categoryId,
+      sub_category_id: subCategoryId,
+      search,
+      city_id: city.id,
+      emotion_ids: emotionParam(selectedIds),
+    },
     { skip: !categoryId && !subCategoryId },
   );
   const fromApi = useMemo(
     () =>
       places.items
-        .map(item => ({
-          id: item?.id,
-          name: nameOf(item),
-          image: remoteImage(item?.image || item?.cover || item?.photo),
-          logo: remoteImage(item?.logo),
-        }))
+        .map(item => {
+          const place = mapPlace(item);
+          return {
+            id: item?.id,
+            name: place?.name || nameOf(item),
+            image: place?.image || remoteImage(item?.cover || item?.photo),
+            logo: place?.logo || null,
+            emotions: place?.emotionIds || [],
+            categorySlug: item?.sub_category_slug || item?.category_slug || '',
+          };
+        })
         .filter(item => item.name),
     [places.items],
   );
   const items = useMemo(() => {
-    if (fromApi.length || !USE_MOCKS) return fromApi;
+    if (fromApi.length || !USE_MOCKS) {
+      return fromApi.filter(item => matchesEmotions(item.emotions, selectedIds));
+    }
     const needle = query.trim().toLowerCase();
     const sample = GRID_BY_KEY[key] || HOTELS;
     return needle ? sample.filter(item => item.name.toLowerCase().includes(needle)) : sample;
-  }, [fromApi, key, query]);
+  }, [fromApi, key, query, selectedIds]);
   const state = loadProps(places);
+  const filtering = Boolean(search || selectedIds.size || city.id != null);
+  useLoadPastFilter(places, fromApi.length, items.length);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -120,7 +149,11 @@ export const PlaceGridScreen = () => {
           />
         ))}
         {items.length ? null : (
-          <LoadState {...state} emptyTitle={EMPTY_TITLE} style={styles.listState} />
+          <LoadState
+            {...state}
+            emptyTitle={filtering ? NO_RESULTS : EMPTY_TITLE}
+            style={styles.listState}
+          />
         )}
       </ScrollView>
     </SafeAreaView>
@@ -132,14 +165,26 @@ export const CategoryListScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const title = route.params?.title || '';
-  const source = route.params?.items;
+  const categoryId = route.params?.categoryId;
+  const icons = route.params?.icons;
+  const sampleItems = route.params?.items;
+  const categories = useGetCategoriesQuery(undefined, { skip: Boolean(sampleItems) });
+  const { data: subCategories } = useGetSubCategoriesQuery(undefined, { skip: Boolean(sampleItems) });
   const [query, setQuery] = useState('');
-  const items = useMemo(() => {
-    const list = source || [];
-    return list.filter(item =>
-      item.title.toLowerCase().includes(query.trim().toLowerCase()),
-    );
-  }, [source, query]);
+  const source = useMemo(
+    () =>
+      sampleItems ||
+      subCategoryRows({
+        categories: categories.data,
+        subCategories,
+        categoryId,
+        icons,
+        samples: icons === 'svc' ? SERVICE_CATEGORIES : SHOPS,
+      }),
+    [sampleItems, categories.data, subCategories, categoryId, icons],
+  );
+  const needle = query.trim().toLowerCase();
+  const items = source.filter(item => t(item.title).toLowerCase().includes(needle));
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -159,13 +204,22 @@ export const CategoryListScreen = () => {
               navigation.navigate('PlaceGrid', {
                 title: item.title,
                 key: 'hotels',
+                subCategoryId: item.subCategoryId,
               })
             }
           >
             <ServiceIcon name={item.icon} size={20} />
             <Text style={styles.listLabel}>{t(item.title)}</Text>
+            {item.count ? <Text style={styles.listCount}>{item.count}</Text> : null}
           </TouchableOpacity>
         ))}
+        {items.length ? null : (
+          <LoadState
+            {...(sampleItems ? {} : loadProps(categories))}
+            emptyTitle={needle ? NO_RESULTS : EMPTY_TITLE}
+            style={styles.listState}
+          />
+        )}
       </ScrollView>
     </SafeAreaView>
   );

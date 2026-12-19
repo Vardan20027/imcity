@@ -98,7 +98,7 @@ const FavoriteCard = ({ item, onOpen, onRemove, removing }) => {
     </View>
     <View style={styles.body}>
       <View style={styles.marksRow}>
-        <EmotionMarks size={16} />
+        <EmotionMarks ids={item.apiId != null ? item.emotions || [] : undefined} size={16} />
         <TouchableOpacity
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           activeOpacity={0.8}

@@ -63,6 +63,7 @@ import { ListDetailScreen, ListFormScreen, ListPane } from '../owner/lists';
 import { AnalyticsScreen } from '../owner/analytics';
 import styles from './styles';
 import HeroGlow from '../../../../components/heroGlow';
+import { useT } from '../../../../locales/useT';
 
 const Delta = ({ value }) => {
   const down = String(value).trim().startsWith('-');
@@ -101,6 +102,7 @@ const InfoLine = ({ icon, text, textStyle, onPress }) =>
   ) : null;
 
 const OwnerInfoScreen = ({ navigation }) => {
+  const t = useT();
   const business = useBusinessPage();
   // A place on the server: its events and items come from the API.
   const ownedId = business.sample ? null : numericId(business.placeId || business.id);
@@ -196,7 +198,7 @@ const OwnerInfoScreen = ({ navigation }) => {
             )}
           </View>
           <View style={styles.progressCard}>
-            <Text style={styles.progressLabel}>Շաբաթական ակտիվություն</Text>
+            <Text style={styles.progressLabel}>{t('Շաբաթական ակտիվություն')}</Text>
             <View style={styles.progressRow}>
               <Text style={styles.progressValue}>{Math.round(metrics.progress * 100)}%</Text>
               <View style={styles.progressTrack}>
@@ -242,9 +244,9 @@ const OwnerInfoScreen = ({ navigation }) => {
             <View style={styles.boostRow}>
               <BalloonIcon />
               <View style={styles.boostCopy}>
-                <Text style={styles.boostTitle}>X 10 անգամ</Text>
+                <Text style={styles.boostTitle}>{t('X 10 անգամ')}</Text>
                 <Text style={styles.boostBody}>
-                  Ավելի շատ մարդիկ ներգրավեք դեպի ձեր բիզնեսը, բարձրացնելով տեսանելիությունը և հաճախումները
+                  {t('Ավելի շատ մարդիկ ներգրավեք դեպի ձեր բիզնեսը, բարձրացնելով տեսանելիությունը և հաճախումները')}
                 </Text>
                 <View style={styles.faces}>
                   {FACES.map((face, index) => (
@@ -256,11 +258,11 @@ const OwnerInfoScreen = ({ navigation }) => {
                   ))}
                   <Text style={styles.boostNote}>
                     <Text style={styles.boostStrong}>24,000</Text>
-                    {'+  մարդ արդեն այցելել են\nՌեստորան ձեր քաղաքում'}
+                    {t('+  մարդ արդեն այցելել են\nՌեստորան ձեր քաղաքում')}
                   </Text>
                 </View>
                 <TouchableOpacity style={styles.proBtn} onPress={() => navigation.navigate('OwnerPromote')}>
-                  <Text style={styles.proText}>PRO փաթեթ</Text>
+                  <Text style={styles.proText}>{t('PRO փաթեթ')}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -271,9 +273,9 @@ const OwnerInfoScreen = ({ navigation }) => {
             activeOpacity={0.85}
             onPress={() => navigation.navigate('OwnerPromote')}
           >
-            <Text style={styles.promoTitle}>Խթանել էջը</Text>
+            <Text style={styles.promoTitle}>{t('Խթանել էջը')}</Text>
             <Text style={styles.promoBody}>
-              Օգնեք ավելի շատ մարդկանց զգալ ձեր բիզնեսի մթնոլորտը
+              {t('Օգնեք ավելի շատ մարդկանց զգալ ձեր բիզնեսի մթնոլորտը')}
             </Text>
             <View style={styles.promoPrice}>
               <Text style={styles.promoPriceText}>9,9$</Text>
@@ -309,11 +311,11 @@ const OwnerInfoScreen = ({ navigation }) => {
             </View>
             <View style={styles.copy}>
               <Text style={styles.copyText} numberOfLines={expanded ? undefined : 3}>
-                {description || 'Ավելացրեք նկարագրություն'}
+                {description || t('Ավելացրեք նկարագրություն')}
               </Text>
               {long ? (
                 <TouchableOpacity onPress={() => setExpanded(value => !value)}>
-                  <Text style={styles.moreLink}>{expanded ? 'փակել' : 'more'}</Text>
+                  <Text style={styles.moreLink}>{expanded ? t('փակել') : t('ավելին')}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -349,7 +351,7 @@ const OwnerInfoScreen = ({ navigation }) => {
                 ))}
               </View>
             ) : (
-              <Text style={styles.empty}>Լուսանկարներ դեռ չկան</Text>
+              <Text style={styles.empty}>{t('Լուսանկարներ դեռ չկան')}</Text>
             )}
           </>
         ) : null}
@@ -367,7 +369,7 @@ const OwnerInfoScreen = ({ navigation }) => {
               ))}
             </View>
           ) : (
-            <Text style={styles.empty}>Լուսանկարներ դեռ չկան</Text>
+            <Text style={styles.empty}>{t('Լուսանկարներ դեռ չկան')}</Text>
           )
         ) : null}
         {tab === 'event' ? <EventPane navigation={navigation} placeId={ownedId} /> : null}
@@ -411,7 +413,7 @@ const OwnerInfoScreen = ({ navigation }) => {
       </BottomSheet>
       <BottomSheet visible={confirmDelete} onClose={() => setConfirmDelete(false)}>
         <Text style={styles.promoBody}>
-          Վստահ եք, որ ցանկանում եք ջնջել ձեր բիզնես էջը? Ձեր տվյալները հնարավոր չի լինի վերականգնել:
+          {t('Վստահ եք, որ ցանկանում եք ջնջել ձեր բիզնես էջը? Ձեր տվյալները հնարավոր չի լինի վերականգնել:')}
         </Text>
         <View style={styles.sheetGap} />
         <SaveError error={deleteError} />
@@ -492,6 +494,7 @@ const PhotoScreen = ({ navigation, route }) => {
 };
 
 const EditScreen = ({ navigation }) => {
+  const t = useT();
   const business = useBusinessPage();
   const [draft, setDraft] = useState({
     ...business,
@@ -581,7 +584,7 @@ const EditScreen = ({ navigation }) => {
         onBack={() => navigation.goBack()}
         right={
           <TouchableOpacity onPress={save} disabled={saving}>
-            <Text style={styles.save}>Պահպանել</Text>
+            <Text style={styles.save}>{t('Պահպանել')}</Text>
           </TouchableOpacity>
         }
       />
@@ -632,26 +635,26 @@ const EditScreen = ({ navigation }) => {
         />
         <RegField
           label="Կատեգորիա"
-          value={categoryName}
+          value={t(categoryName)}
           placeholder="Ընտրել"
           onPress={() => setCategoryOpen(true)}
         />
         {subCategories.length ? (
           <RegField
             label="Ենթակատեգորիա"
-            value={subCategory}
+            value={t(subCategory)}
             placeholder="Ընտրել"
             onPress={() => setSubOpen(true)}
           />
         ) : null}
         <View style={styles.area}>
-          <Text style={styles.areaLabel}>Նկարագրություն</Text>
+          <Text style={styles.areaLabel}>{t('Նկարագրություն')}</Text>
           <TextInput
             value={draft.description}
             onChangeText={description => patch({ description })}
             style={styles.areaInput}
             multiline
-            placeholder="Պատմեք ձեր բիզնեսի մասին"
+            placeholder={t('Պատմեք ձեր բիզնեսի մասին')}
             placeholderTextColor="#B5B5B5"
           />
         </View>
@@ -671,7 +674,7 @@ const EditScreen = ({ navigation }) => {
           }
         >
           <PinIcon />
-          <Text style={styles.mapText}>{draft.location || 'Նշեք հասցեն'}</Text>
+          <Text style={styles.mapText}>{draft.location || t('Նշեք հասցեն')}</Text>
         </TouchableOpacity>
         <RegField
           label="Վեբկայք"
@@ -701,11 +704,11 @@ const EditScreen = ({ navigation }) => {
           onChangeText={hours => patch({ hours })}
           placeholder="Երկուշաբթի 10։00 - 20։00"
         />
-        <Text style={styles.promoTitle}>Լուսանկարներ</Text>
+        <Text style={styles.promoTitle}>{t('Լուսանկարներ')}</Text>
         <View style={styles.grid}>
           <TouchableOpacity style={styles.tile} onPress={addPhoto}>
             <CenterCamera />
-            <Text style={styles.moreLink}>Ավելացնել</Text>
+            <Text style={styles.moreLink}>{t('Ավելացնել')}</Text>
           </TouchableOpacity>
           {draft.photos.map((image, index) => (
             <TouchableOpacity
@@ -750,6 +753,7 @@ const EditScreen = ({ navigation }) => {
 };
 
 const PromoteScreen = ({ navigation }) => {
+  const t = useT();
   const [done, setDone] = useState(false);
   const activate = () => {
     setPromoted(true);
@@ -759,13 +763,13 @@ const PromoteScreen = ({ navigation }) => {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <PageHeader title="Խթանում" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.pad}>
-        <Text style={styles.promoHead}>Օգնեք ավելի շատ մարդկանց զգալ ձեր բիզնեսի մթնոլորտը</Text>
+        <Text style={styles.promoHead}>{t('Օգնեք ավելի շատ մարդկանց զգալ ձեր բիզնեսի մթնոլորտը')}</Text>
         {PROMO_POINTS.map(item => (
           <View key={item.id} style={styles.point}>
             <SparkleIcon />
             <View style={styles.flex}>
-              <Text style={styles.pointTitle}>{item.title}</Text>
-              <Text style={styles.pointBody}>{item.body}</Text>
+              <Text style={styles.pointTitle}>{t(item.title)}</Text>
+              <Text style={styles.pointBody}>{t(item.body)}</Text>
             </View>
           </View>
         ))}
@@ -775,7 +779,7 @@ const PromoteScreen = ({ navigation }) => {
           disabled={done}
           onPress={activate}
         />
-        <Text style={styles.footnote}>Ցանկացած ժամանակ կարող եք փոխել կամ չեղարկել փաթեթը</Text>
+        <Text style={styles.footnote}>{t('Ցանկացած ժամանակ կարող եք փոխել կամ չեղարկել փաթեթը')}</Text>
       </ScrollView>
     </SafeAreaView>
   );

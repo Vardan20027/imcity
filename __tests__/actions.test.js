@@ -145,7 +145,7 @@ describe('what refetches', () => {
       'get /events/goings': [],
       'get /events': page,
       'get /events/7/goings': page,
-      'get /events/7/detail': { id: 7 },
+      'get /events/7': { id: 7 },
       'post /events/7/going': {},
     });
     makeStore();
@@ -162,7 +162,7 @@ describe('what refetches', () => {
     await flush();
 
     expect(calls.map(call => call.url).sort()).toEqual(
-      ['/events/7/detail', '/events/7/going', '/events/7/goings', '/events/goings'].sort(),
+      ['/events/7', '/events/7/going', '/events/7/goings', '/events/goings'].sort(),
     );
     subscriptions.forEach(sub => sub.unsubscribe());
   });

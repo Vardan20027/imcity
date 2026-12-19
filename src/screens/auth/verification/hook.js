@@ -8,26 +8,22 @@ function useContainer() {
 
   const handleVerifyAction = async ({ token, code }) => {
     try {
-      console.log(token, code);
-      const response = await dispatch(verifyCode({ code, token })).unwrap();
-      console.log('Success payload:', response);
+      await dispatch(verifyCode({ code, token })).unwrap();
 
       navigation.navigate('ChooseCity');
       return true;
     } catch (error) {
-      console.error('Failed to verify code:', error);
+      if (__DEV__) console.log('verify code:', error?.status, error?.message || '');
       return false;
     }
   };
 
   const handleResendAction = async ({ token }) => {
     try {
-      console.log(token);
-      const response = await dispatch(resendCode({ token })).unwrap();
-      console.log('Success payload:', response);
+      await dispatch(resendCode({ token })).unwrap();
       return true;
     } catch (error) {
-      console.error('Failed to resend code:', error);
+      if (__DEV__) console.log('resend code:', error?.status, error?.message || '');
       return false;
     }
   };

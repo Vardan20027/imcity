@@ -8,6 +8,7 @@ import { ChevronRight, SparkleIcon } from '../../profile/icons';
 import { PageHeader, Screen, SearchField } from '../../profile/parts';
 import profile from '../../profile/styles';
 import { useCreatedBusiness } from '../register/store';
+import { useT } from '../../../../locales/useT';
 
 const NAMES = [
   'Անի Հովհաննիսյան',
@@ -42,6 +43,7 @@ export const useOwnerEmotions = () => {
 };
 
 export const OwnerEmotionsScreen = ({ navigation }) => {
+  const t = useT();
   const { bars, people, total } = useOwnerEmotions();
   const max = Math.max(...bars.map(item => item.value), 1);
   return (
@@ -53,7 +55,7 @@ export const OwnerEmotionsScreen = ({ navigation }) => {
             <SparkleIcon />
             <Text style={profile.emotionScoreText}>{total}</Text>
           </View>
-          <Text style={profile.emotionTitle}>Ընդամենը</Text>
+          <Text style={profile.emotionTitle}>{t('Ընդամենը')}</Text>
         </View>
         {bars.map(bar => (
           <View key={bar.id} style={profile.barRow}>
@@ -69,7 +71,7 @@ export const OwnerEmotionsScreen = ({ navigation }) => {
           activeOpacity={0.7}
           onPress={() => navigation.navigate('OwnerEmotionPeople')}
         >
-          <Text style={profile.settingLabel}>Ովքեր կիսվեցին</Text>
+          <Text style={profile.settingLabel}>{t('Ովքեր կիսվեցին')}</Text>
           <View style={profile.emotionScore}>
             <Text style={profile.hint}>{people.length}</Text>
             <ChevronRight />
@@ -81,6 +83,7 @@ export const OwnerEmotionsScreen = ({ navigation }) => {
 };
 
 export const OwnerEmotionPeopleScreen = ({ navigation }) => {
+  const t = useT();
   const { people } = useOwnerEmotions();
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
@@ -88,7 +91,7 @@ export const OwnerEmotionPeopleScreen = ({ navigation }) => {
   return (
     <Screen scroll>
       <PageHeader title="Էմոցիաներ" onBack={() => navigation.goBack()} />
-      <Text style={[profile.hint, profile.form]}>{people.length} մարդ</Text>
+      <Text style={[profile.hint, profile.form]}>{people.length} {t('մարդ')}</Text>
       <SearchField value={query} onChangeText={setQuery} />
       <View style={profile.form}>
         {list.length ? (
@@ -108,7 +111,7 @@ export const OwnerEmotionPeopleScreen = ({ navigation }) => {
           ))
         ) : (
           <Text style={profile.bodyText}>
-            {people.length ? 'Ոչինչ չի գտնվել' : 'Դեռ ոչ ոք չի կիսվել էմոցիաներով'}
+            {t(people.length ? 'Ոչինչ չի գտնվել' : 'Դեռ ոչ ոք չի կիսվել էմոցիաներով')}
           </Text>
         )}
       </View>
